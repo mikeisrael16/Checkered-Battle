@@ -105,7 +105,7 @@ function drawGhost() { const g = G.ghost; if (!g || !G.sel) return; const u = UN
   ctx.globalAlpha = .4; drawFig(ctx, unitFig(G.sel, 1), g.x, g.y, g.x > 360, TS, 1, .5); ctx.globalAlpha = 1;
   if (!ok) { drawStroke(ctx, [[g.x - 18, g.y - 48], [g.x + 18, g.y - 8]], RED, 4, 1, 1); drawStroke(ctx, [[g.x + 18, g.y - 48], [g.x - 18, g.y - 8]], RED, 4, 2, 1) } drawPen(g.x + 4, g.y - 6) }
 const ROMAN = ['', 'I', 'II', 'III', 'IV'];
-function popupRects(t) { let y = t.y - 128; if (y < 110) y = t.y + 16; const x = Math.max(30, Math.min(t.x - 75, 540)); return { up: [x, y, x + 72, y + 58], del: [x + 80, y, x + 152, y + 58] } }
+function popupRects(t) { let y = t.y - 128; if (y < 110 + SAFE) y = t.y + 16; const x = Math.max(30, Math.min(t.x - 75, 540)); return { up: [x, y, x + 72, y + 58], del: [x + 80, y, x + 152, y + 58] } }
 function drawPopup() {
   const t = G.popup; if (!t || G.phase !== 'play') return; const st = unitStats(t.k, t.lv); if (st.r && st.r < 1000) drawRange(t.x, t.y - 20, st.r * (UNITS[t.k].support ? 1 : weatherMod('rng')), K); const R = popupRects(t);
   text(UNITS[t.k].name + ' ' + ROMAN[t.lv] + (t.kills ? ' · ✝' + t.kills : ''), R.up[0] + 76, R.up[1] - 14, 20, K, 'center', 300);
@@ -163,7 +163,7 @@ function drawIntro() {
   if (t >= 3.8) { const bp = Math.min(1, (t - 3.8) / 1.8) * BASE_FIG.L; const bt = drawBase(bp >= BASE_FIG.L ? undefined : bp); if (bp < BASE_FIG.L) tip = bt }
   if (tip && t < 5.6) drawPen(tip[0], tip[1], true);
   ctx.save(); ctx.globalAlpha = .6 + .4 * Math.sin(T * 4); text('коснись, чтобы пропустить', 360, VH - 100, 24, GREY, 'center'); ctx.restore();
-  title('Уровень ' + G.n + ' · ' + G.lv.name, 360, 140, 60, K, 620, -.03);
+  title('Уровень ' + G.n + ' · ' + G.lv.name, 360, 140 + SAFE, 60, K, 620, -.03);
   addUI([-1000, -1000, 3000, 3000], endIntro)
 }
 function battleRender() {
@@ -179,6 +179,6 @@ function battleRender() {
   drawWeather(); if (G.flash > 0) { ctx.fillStyle = 'rgba(255,255,240,' + G.flash + ')'; ctx.fillRect(-OX / SC, -OY / SC, W / SC, H / SC) }
   drawGhost(); drawPopup();
   ctx.setTransform(DPR * SC, 0, 0, DPR * SC, DPR * OX, DPR * OY);
-  drawTopInfo(); drawHUD(); drawBottom(); drawBanner();
+  ctx.save(); ctx.translate(0, SAFE); UIDY = SAFE; drawTopInfo(); drawHUD(); ctx.restore(); UIDY = 0; G.inkIcon[1] += SAFE; drawBottom(); drawBanner();
   if (G.phase === 'pause') drawPause(); else if (G.phase === 'win') drawWin(); else if (G.phase === 'lose') drawLose();
 }

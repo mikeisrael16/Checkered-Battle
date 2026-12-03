@@ -9,7 +9,7 @@ const K = '#161616', EN = '#1d4ed8', ENL = '#8fb0f4', BLOOD = '#c81e1e', RED = '
 const FN = "Neucha, Caveat, 'Comic Sans MS', cursive", TF = "Caveat, Neucha, 'Comic Sans MS', cursive";
 let W, H, DPR, SC, OX, OY, T = 0;
 // VH — видимая логическая высота (на длинных телефонах больше 1280), DY = VH-1280, MS — масштаб карты боя
-let VH = 1280, DY = 0, MS = 1, UIDY = 0;
+let VH = 1280, DY = 0, MS = 1, UIDY = 0, SAFE = 0;  // SAFE — отступ сверху под камеру/вырез экрана
 
 // ---------- утилиты ----------
 const rr = (a, b) => a + Math.random() * (b - a);

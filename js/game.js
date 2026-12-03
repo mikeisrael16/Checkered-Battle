@@ -85,7 +85,7 @@ function startWave() {
 // ---------- враги ----------
 function spawn(ty, atD, boss) {
   const d = enemyDef(ty), dc = diffCfg(), lvMul = 1 + .13 * (G.n - 1), hp = boss ? d.hp * dc.boss : d.hp * lvMul * dc.hp;
-  const e = { ty, hp, max: hp, sp: d.sp * (.95 + Math.random() * .1) * dc.sp, arm: d.arm + (boss ? 0 : Math.floor((G.n - 1) / 4)), ink: Math.round(d.ink * dc.reward), dmg: d.dmg || 1, hy: d.hy, sc: d.sc, boss: !!boss, air: !!d.air, veh: !!d.veh,
+  const e = { ty, hp, max: hp, sp: d.sp * (.95 + Math.random() * .1) * dc.sp, arm: d.arm + (boss ? 0 : Math.floor((G.n - 1) / 4)) + (dc.arm && G.n >= 3 ? dc.arm : 0), ink: Math.round(d.ink * dc.reward), dmg: d.dmg || 1, hy: d.hy, sc: d.sc, boss: !!boss, air: !!d.air, veh: !!d.veh,
     d: atD || 0, x: 0, y: 0, ph: Math.random() * 6, flip: false, seed: Math.random() * 100, cool: rr(1.5, 3), cool2: 4, burn: 0, burnT: 0, drop: 0, summoned: false };
   if (e.air) { e.A = [-110, 260 * G.M + rr(-40, 40)]; e.B = [G.baseC[0], G.baseC[1] - 30]; e.LA = Math.hypot(e.B[0] - e.A[0], e.B[1] - e.A[1]); e.x = e.A[0]; e.y = e.A[1]; e.flip = e.B[0] < e.A[0]; sfx('plane') }
   else { const p = pathAt(e.d); e.x = p[0]; e.y = p[1] }
@@ -98,7 +98,7 @@ function enemyProg(e) { return e.air ? e.d / e.LA : e.d / G.PL }
 function enemyPos(e) { return [e.x, e.y - e.hy * e.sc - (e.air ? 0 : 0)] }
 // ---------- бойцы ----------
 function canPlace(x, y) {
-  if (y < 125 || y > VH - 175 || x < 44 || x > 700) return false; const b = G.base;
+  if (y < 125 + SAFE || y > VH - 175 || x < 44 || x > 700) return false; const b = G.base;
   if (x > b.x - 105 * b.s && x < b.x + 105 * b.s && y > b.y - 175 * b.s && y < b.y + 10) return false;
   if (distPath(x, y - 12)[0] < 58) return false; for (const t of G.towers) if (Math.hypot(t.x - x, t.y - y) < 50) return false; return true
 }
@@ -144,7 +144,7 @@ function aoeHit(x, y, r, dmg, u, tw, noAir) { for (const e of G.enemies) { if (e
 function dropInk(e) {
   const total = e.ink, auto = Math.ceil(total * (.4 + .1 * shopLv('hands'))); let rest = total - auto;
   G.fx.push({ k: 'drop', x0: e.x, y0: e.y - e.hy * e.sc, t: 0, dur: .75, amt: auto });
-  const n = e.boss ? 8 : (e.ink >= 14 ? 2 : 1), life = 7.5 + 2 * shopLv('hands') + (G.weather === 'smog' ? 3 : 0);
+  const n = e.boss ? 8 : (e.ink >= 14 ? 2 : 1), life = 7.5 + 2 * shopLv('hands') + (G.weather === 'smog' ? 3 : 0) + (diffCfg().drop || 0);
   for (let i = 0; i < n; i++) { const a = i === n - 1 ? rest : Math.floor((total - auto) / n); rest -= a; if (a <= 0) continue;
     const sp = e.boss ? 90 : 45; const tx = clamp(e.x + rr(-sp, sp), 40, 690), ty = clamp(e.y + rr(-sp / 2, sp / 1.5), 130, VH - 180);
     G.fx.push({ k: 'gdrop', x0: e.x, y0: e.y - e.hy * e.sc, x: tx, y: ty, t: 0, fall: .45, life, amt: a, landed: false }) }

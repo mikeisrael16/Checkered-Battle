@@ -3,35 +3,36 @@
 //  Трейлер: всё рисуется по очереди + русский закадровый голос (синтез речи браузера)
 // ======================================================
 let TR = null;
+// [время, файл озвучки (английский), субтитры (русский)]
 const VO = [
-  [0.6, 'Mikhail Game Studio представляет.'],
-  [5.0, 'Сначала были чернила. Чёрные… и синие.'],
-  [9.6, 'Пустое поле в клетку.'],
-  [12.4, 'А потом… началась война!'],
-  [15.6, 'Синие чернила пытаются захватить чёрные.'],
-  [21.6, 'Кто победит в этой схватке — решать вам.'],
-  [31.0, 'Битва в клетку!'],
+  [0.6, 1, 'Mikhail Game Studio представляет.'],
+  [5.0, 2, 'Сначала были чернила. Чёрные… и синие.'],
+  [9.5, 3, 'Пустое поле в клетку.'],
+  [12.6, 4, 'А потом… началась война!'],
+  [15.7, 5, 'Синие чернила пытаются захватить чёрные.'],
+  [21.6, 6, 'Кто победит в этой схватке — решать вам.'],
+  [31.0, 7, 'Битва в Клетку!'],
 ];
-let ruVoice = null;
-function pickVoice() { try { const vs = speechSynthesis.getVoices().filter(v => /^ru/i.test(v.lang)); ruVoice = vs.find(v => /google/i.test(v.name)) || vs.find(v => /male|муж|dmitr|pavel|yuri/i.test(v.name)) || vs[0] || null } catch (e) { } }
-if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice }
-function say(s) {
-  if (!('speechSynthesis' in window) || !A.sfx) return;
-  try { const u = new SpeechSynthesisUtterance(s); u.lang = 'ru-RU'; if (ruVoice) u.voice = ruVoice; u.rate = .86; u.pitch = .55; u.volume = 1; speechSynthesis.speak(u) } catch (e) { }
-}
+const VO_AUDIO = [];
+function loadVO() { if (VO_AUDIO.length) return; for (let i = 1; i <= 7; i++) { const a = new Audio('assets/audio/vo' + i + '.mp3'); a.preload = 'auto'; VO_AUDIO[i] = a } }
+function voPlaying() { return VO_AUDIO.some(a => a && !a.paused && !a.ended) }
+function stopVO() { VO_AUDIO.forEach(a => { if (a) { try { a.pause(); a.currentTime = 0 } catch (e) { } } }) }
+function say(i) { if (!A.sfx) return; const a = VO_AUDIO[i]; if (!a) return; try { a.currentTime = 0; a.volume = 1; const p = a.play(); if (p && p.catch) p.catch(() => { }) } catch (e) { } }
 function startTrailer(onEnd) {
-  audioInit(); try { speechSynthesis.cancel() } catch (e) { }
+  audioInit(); loadVO(); stopVO();
+  // «разблокировать» звук файлов на телефоне в момент нажатия
+  VO_AUDIO.forEach(a => { try { a.muted = true; const p = a.play(); if (p && p.then) p.then(() => { a.pause(); a.currentTime = 0; a.muted = false }).catch(() => { a.muted = false }); else a.muted = false } catch (e) { } });
   TR = { t: 0, onEnd, done: {}, units: [], foes: [], fireT: 0, boomT: 0, spawnT: 0, sub: null, g: { fx: [], ground: [], mines: [], towers: [], enemies: [], shake: 0, ink: 0, inkIcon: [360, -60], inkBump: 0, weather: null, w: 0, picked: 0 } };
   G = TR.g; scr = 'trailer'; mus.mode = '';
 }
-function endTrailer() { if (!TR) return; try { speechSynthesis.cancel() } catch (e) { } scribble(false); engine(false); const cb = TR.onEnd; TR = null; G = null; if (A.ctx) setVolumes(); cb && cb() }
+function endTrailer() { if (!TR) return; stopVO(); scribble(false); engine(false); const cb = TR.onEnd; TR = null; G = null; if (A.ctx) setVolumes(); cb && cb() }
 function at(time, fn) { if (TR.t >= time && !TR.done[time]) { TR.done[time] = 1; fn() } }
 function trChord(notes, d, g) { if (!A.ctx || !A.music) return; const t = A.ctx.currentTime; notes.forEach(m => { brass(t, mf(m), d, g, A.musG); tone(t, mf(m - 12), d, 'triangle', g * .8, A.musG) }); tone(t, mf(notes[0] - 24), d, 'sine', .5, A.musG) }
 function updateTrailer(dt) {
   const tr = TR; tr.t += dt; const t = tr.t, cy = VH / 2;
-  for (const [tm, s] of VO) at(tm, () => { say(s); tr.sub = { s, t: tm } });
+  for (const [tm, i, s] of VO) at(tm, () => { say(i); tr.sub = { s, t: tm } });
   // приглушаем музыку, пока говорит диктор
-  if (A.ctx && A.music) { let sp = false; try { sp = speechSynthesis.speaking } catch (e) { } A.musG.gain.setTargetAtTime(sp ? .17 : .32, A.ctx.currentTime, .2) }
+  if (A.ctx && A.music) { const sp = voPlaying(); A.musG.gain.setTargetAtTime(sp ? .17 : .32, A.ctx.currentTime, .2) }
   at(5.8, () => { sfx('splat'); splash(260, cy - 20, K) }); at(6.9, () => { sfx('splat'); splash(460, cy - 20, INK) });
   at(12.6, () => { if (A.ctx && A.sfx) nb(A.ctx.currentTime, 1, 'highpass', 300, .7, .5, A.sfxG, 6000) });
   at(13.6, () => { sfx('bigboom'); explosion(360, cy, true); tr.flash = .9 });
@@ -119,6 +120,6 @@ function drawTrailer() {
   // субтитры
   ctx.setTransform(DPR * SC, 0, 0, DPR * SC, DPR * OX, DPR * OY);
   if (tr.sub && t - tr.sub.t < 3.6) { ctx.globalAlpha = Math.min(1, (3.6 - (t - tr.sub.t)) * 2); fitF(tr.sub.s, 600, 28, FN); const w = ctx.measureText(tr.sub.s).width + 36; ctx.fillStyle = 'rgba(20,20,20,.72)'; ctx.fillRect(360 - w / 2, VH - 92, w, 48); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(tr.sub.s, 360, VH - 67); ctx.globalAlpha = 1 }
-  smallBtn([488, 24, 668, 76], 'Пропустить ▶▶', K, endTrailer, 22);
+  smallBtn([488, 24 + SAFE, 668, 76 + SAFE], 'Пропустить ▶▶', K, endTrailer, 22);
   if (t > 35.5) addUI([-2000, 90, 3000, VH - 100], endTrailer);
 }

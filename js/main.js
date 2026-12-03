@@ -8,9 +8,13 @@ function computeView() {
   W = innerWidth; H = innerHeight; DPR = Math.min(window.devicePixelRatio || 1, 2.5);
   if (scr === 'battle' && G && G.VH) { VH = G.VH; SC = Math.min(W / LW, H / VH) } else { SC = Math.min(W / LW, H / LH); VH = Math.max(LH, H / SC) }
   OX = (W - LW * SC) / 2; OY = (H - VH * SC) / 2; DY = VH - LH; MS = VH / LH;
+  SAFE = Math.max(safeTop() / SC - OY / SC, H / W > 1.9 ? 46 : 0);
   const key = [W, H, DPR, VH, scr === 'battle'].join();
   if (key !== viewKey) { viewKey = key; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); buildPaper(); if (G && scr === 'battle') buildLevelBG() }
 }
+// вырез под камеру: env(safe-area-inset-top)
+const safeProbe = document.createElement('div'); safeProbe.style.cssText = 'position:fixed;top:0;left:0;height:env(safe-area-inset-top,0px);width:1px;visibility:hidden;pointer-events:none'; document.body.appendChild(safeProbe);
+function safeTop() { return safeProbe.offsetHeight || 0 }
 function resize() { viewKey = ''; computeView() }
 addEventListener('resize', resize);
 

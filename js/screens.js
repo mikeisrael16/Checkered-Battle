@@ -8,7 +8,7 @@ function buildPaper() { paperCv.width = cv.width; paperCv.height = cv.height; gr
 function bgImage(key, mode) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(paperCv, 0, 0); ctx.setTransform(DPR * SC, 0, 0, DPR * SC, DPR * OX, DPR * OY); if (key) drawPage(ctx, IMGS[key], mode); ctx.textBaseline = 'middle'; ctx.lineCap = 'round'; ctx.lineJoin = 'round' }
 function showToast(s) { toast = { s, t: 2.2 } }
 function drawToast(dt) { if (!toast) return; toast.t -= dt; if (toast.t <= 0) { toast = null; return } ctx.globalAlpha = Math.min(1, toast.t * 2); fitF(toast.s, 600, 26, FN); const w = ctx.measureText(toast.s).width + 40; mbox([360 - w / 2, VH - 100, 360 + w / 2, VH - 50], K, 2.5, '#fff', 3); ctx.fillStyle = K; ctx.textAlign = 'center'; ctx.fillText(toast.s, 360, VH - 74); ctx.globalAlpha = 1 }
-function backBtn(fn, label) { smallBtn([50, 24, 210, 80], label || '← Назад', K, fn, 26) }
+function backBtn(fn, label) { smallBtn([50, 24 + SAFE, 210, 80 + SAFE], label || '← Назад', K, fn, 26) }
 function medalsPill(x, y) { const s = String(SAVE ? SAVE.medals : 0); ctx.font = '28px ' + FN; const w = ctx.measureText(s).width + 64; mbox([x - w, y - 24, x, y + 24], K, 2.5, 'rgba(255,255,255,.92)', 9); medalIcon(x - w + 24, y, 1); text(s, x - w + 44, y + 1, 28, K) }
 
 function withCenter(fn) { const oy = DY / 2; ctx.save(); ctx.translate(0, oy); UIDY = oy; try { fn() } finally { ctx.restore(); UIDY = 0 } }
@@ -46,14 +46,14 @@ function drawDiff() {
     const card = (r, name, col, lines, d) => { mbox(r, col, 4, 'rgba(255,255,255,.95)', r[1]); title(name, 360, r[1] + 55, 58, col, 520); lines.forEach((l, i) => text(l, 360, r[1] + 115 + i * 36, 25, K, 'center', 520));
       addUI(r, () => { SAVE = newSave(d); writeSave(); sfx('bugle'); afterNewGame() }) };
     card([80, 290, 640, 560], 'ПРОСТОЙ', GREEN, ['Спокойная оборона для знакомства.', 'Враги слабее, чернил больше.', 'Как первый уровень сейчас.'], 'easy');
-    card([80, 600, 640, 900], 'НАСТОЯЩАЯ ВОЙНА', RED, ['Враги в 1,5 раза крепче,', 'боссы ещё сильнее, чернил меньше.', 'Зато медалей в 1,5 раза больше!'], 'war');
+    card([80, 600, 640, 900], 'НАСТОЯЩАЯ ВОЙНА', RED, ['Враги почти вдвое крепче и быстрее,', 'боссы ещё сильнее, чернил меньше.', 'Зато медалей в 1,5 раза больше!'], 'war');
     drawFig(ctx, UF.rifle(1), 150, 540, false, 1.2, 3, .6); drawFig(ctx, EF.tank(T * 3), 560, 880, true, .8, 5, .8);
   })
 }
 // ---------- выбор уровня ----------
-function levelRect(n) { const c = (n - 1) % 2, r = Math.floor((n - 1) / 2), top = 120, rowH = (VH - top - 80) / 5; return [54 + c * 310, top + r * rowH, 354 + c * 310, top + (r + 1) * rowH - 14] }
+function levelRect(n) { const c = (n - 1) % 2, r = Math.floor((n - 1) / 2), top = 120 + SAFE, rowH = (VH - top - 80) / 5; return [54 + c * 310, top + r * rowH, 354 + c * 310, top + (r + 1) * rowH - 14] }
 function drawLevels() {
-  bgImage(null); drawSpiral(ctx); backBtn(() => { scr = 'menu' }, '← Меню'); medalsPill(668, 52); title('Уровни', 360, 52, 52, K, 200);
+  bgImage(null); drawSpiral(ctx); backBtn(() => { scr = 'menu' }, '← Меню'); medalsPill(668, 52 + SAFE); title('Уровни', 360, 52 + SAFE, 52, K, 200);
   smallBtn([468, VH - 64, 668, VH - 22], '🛒 Магазин', K, () => { scr = 'shop' }, 22); text(DIFF[SAVE.diff].name, 60, VH - 43, 22, SAVE.diff === 'war' ? RED : GREEN, 'left', 390);
   for (let n = 1; n <= 10; n++) {
     const r = levelRect(n), L = LEVELS[n], open = n <= SAVE.unlocked, im = IMGS[L.img]; const tw = r[2] - r[0] - 16, th = Math.max(50, r[3] - r[1] - 88);
@@ -71,7 +71,7 @@ function openLevel(n) { selLevel = n; if (n >= 3) { const av = unitsFor(n); squa
 const SLOT_X = [139, 263, 388, 512, 636];
 function drawLoadout() {
   bgImage('loadout', 'top'); const L = LEVELS[selLevel]; backBtn(() => { scr = 'levels' });
-  mbox([222, 22, 668, 82], K, 3, 'rgba(255,255,255,.95)', 4); title('Ур. ' + selLevel + ' · ' + L.name, 445, 52, 40, K, 420);
+  mbox([222, 22 + SAFE, 668, 82 + SAFE], K, 3, 'rgba(255,255,255,.95)', 4); title('Ур. ' + selLevel + ' · ' + L.name, 445, 52 + SAFE, 40, K, 420);
   mbox([52, 458, 668, 556], INK, 2.5, 'rgba(255,255,255,.93)', 6);
   text('Босс: ' + BOSSES[L.boss].name + '  ·  Волн: ' + L.waves, 360, 482, 24, RED, 'center', 590);
   text((L.newE ? 'Новый враг: ' + ENEMIES[L.newE].name : 'Враги: пехота') + (L.weather && !WEATHER[L.weather].cosmetic ? '  ·  Погода: ' + WEATHER[L.weather].name : ''), 360, 512, 22, K, 'center', 590);
@@ -109,7 +109,7 @@ function drawUnitInfo() {
 }
 // ---------- магазин ----------
 function drawShop() {
-  bgImage('shop', 'top'); backBtn(() => { scr = SAVE ? 'levels' : 'menu' }); medalsPill(668, 52);
+  bgImage('shop', 'top'); backBtn(() => { scr = SAVE ? 'levels' : 'menu' }); medalsPill(668, 52 + SAFE);
   title('Магазин', 360, 520, 60, K, 400, -.02); text('Медали дают за победы и звёзды', 360, 566, 22, GREY, 'center');
   const rowH = clamp((VH - 600 - 40) / SHOP.length, 84, 110);
   SHOP.forEach((it, i) => { const y = 594 + i * rowH, r = [52, y, 668, y + rowH - 8], lv = shopLv(it.id), locked = it.from && SAVE.unlocked < it.from, my = y + (rowH - 8) / 2;
