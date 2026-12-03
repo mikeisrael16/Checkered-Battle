@@ -77,20 +77,20 @@ let ui = [];
 function addUI(r, fn, tag) { ui.push({ r: [r[0], r[1] + UIDY, r[2], r[3] + UIDY], fn, tag }) }
 function inR(p, r) { return p[0] >= r[0] && p[0] <= r[2] && p[1] >= r[1] && p[1] <= r[3] }
 function fitF(str, maxW, size, fam, wt) { let z = size; do { ctx.font = (wt || '') + ' ' + z + 'px ' + fam; if (ctx.measureText(str).width <= maxW) break; z -= 2 } while (z > 12); return z }
-function text(s, x, y, size, col, align, maxW) { if (maxW) fitF(String(s), maxW, size, FN); else ctx.font = size + 'px ' + FN; ctx.fillStyle = col || K; ctx.textAlign = align || 'left'; ctx.fillText(s, x, y) }
-function title(s, x, y, size, col, maxW, rot) { ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); fitF(s, maxW || 640, size, TF, '700'); ctx.textAlign = 'center'; ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.strokeText(s, 0, 0); ctx.fillStyle = col || K; ctx.fillText(s, 0, 0); ctx.restore() }
-function wrapText(s, x, y, maxW, size, col, lh, align) {
+function text(s, x, y, size, col, align, maxW) { s = Tx(s); if (maxW) fitF(String(s), maxW, size, FN); else ctx.font = size + 'px ' + FN; ctx.fillStyle = col || K; ctx.textAlign = align || 'left'; ctx.fillText(s, x, y) }
+function title(s, x, y, size, col, maxW, rot) { s = Tx(s); ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); fitF(s, maxW || 640, size, TF, '700'); ctx.textAlign = 'center'; ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.strokeText(s, 0, 0); ctx.fillStyle = col || K; ctx.fillText(s, 0, 0); ctx.restore() }
+function wrapText(s, x, y, maxW, size, col, lh, align) { s = Tx(s);
   ctx.font = size + 'px ' + FN; ctx.fillStyle = col || K; ctx.textAlign = align || 'left'; const words = s.split(' '); let line = '', yy = y;
   for (const w of words) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line) { ctx.fillText(line, x, yy); yy += lh; line = w } else line = t }
   if (line) ctx.fillText(line, x, yy); return yy + lh
 }
 function mbox(r, col, w, fill, seed) { const [x0, y0, x1, y1] = r; if (fill) { ctx.fillStyle = fill; ctx.fillRect(x0, y0, x1 - x0, y1 - y0) } drawStroke(ctx, [[x0, y0], [x1, y0 + 1], [x1, y1], [x0 + 1, y1], [x0, y0 - 2]], col, w, seed || 1, 1.6) }
-function bigBtn(r, label, col, fn, size, disabled) {
+function bigBtn(r, label, col, fn, size, disabled) { label = Tx(label);
   ctx.globalAlpha = disabled ? .45 : 1; mbox(r, col || K, 4, 'rgba(255,255,255,.92)', r[0] + r[1]);
   fitF(label, r[2] - r[0] - 24, size || 46, TF, '700'); ctx.textAlign = 'center'; ctx.fillStyle = col || K; ctx.fillText(label, (r[0] + r[2]) / 2, (r[1] + r[3]) / 2 + 2); ctx.globalAlpha = 1;
   if (!disabled) addUI(r, fn)
 }
-function smallBtn(r, label, col, fn, size) { mbox(r, col || K, 3, 'rgba(255,255,255,.92)', r[0] * 3 + r[1]); fitF(label, r[2] - r[0] - 12, size || 26, FN); ctx.textAlign = 'center'; ctx.fillStyle = col || K; ctx.fillText(label, (r[0] + r[2]) / 2, (r[1] + r[3]) / 2 + 1); addUI(r, fn) }
+function smallBtn(r, label, col, fn, size) { label = Tx(label); mbox(r, col || K, 3, 'rgba(255,255,255,.92)', r[0] * 3 + r[1]); fitF(label, r[2] - r[0] - 12, size || 26, FN); ctx.textAlign = 'center'; ctx.fillStyle = col || K; ctx.fillText(label, (r[0] + r[2]) / 2, (r[1] + r[3]) / 2 + 1); addUI(r, fn) }
 function dropShape(x, y, s) { ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.beginPath(); ctx.moveTo(0, -12); ctx.bezierCurveTo(6, -4, 9, 1, 9, 5); ctx.arc(0, 5, 9, 0, P); ctx.bezierCurveTo(-9, 1, -6, -4, 0, -12); ctx.restore() }
 function dropIcon(x, y, s) { dropShape(x, y, s); ctx.fillStyle = INK; ctx.fill(); ctx.strokeStyle = K; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.arc(x - 3 * s, y + 5 * s, 2.2 * s, 0, 2 * P); ctx.fill() }
 function medalIcon(x, y, s) { ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.fillStyle = RED; ctx.beginPath(); ctx.moveTo(-6, -16); ctx.lineTo(6, -16); ctx.lineTo(3, -4); ctx.lineTo(-3, -4); ctx.closePath(); ctx.fill(); ctx.strokeStyle = K; ctx.lineWidth = 1.8; ctx.stroke();

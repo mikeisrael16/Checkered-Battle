@@ -30,7 +30,7 @@ function at(time, fn) { if (TR.t >= time && !TR.done[time]) { TR.done[time] = 1;
 function trChord(notes, d, g) { if (!A.ctx || !A.music) return; const t = A.ctx.currentTime; notes.forEach(m => { brass(t, mf(m), d, g, A.musG); tone(t, mf(m - 12), d, 'triangle', g * .8, A.musG) }); tone(t, mf(notes[0] - 24), d, 'sine', .5, A.musG) }
 function updateTrailer(dt) {
   const tr = TR; tr.t += dt; const t = tr.t, cy = VH / 2;
-  for (const [tm, i, s] of VO) at(tm, () => { say(i); tr.sub = { s, t: tm } });
+  for (const [tm, i, s] of VO) at(tm, () => { say(i); tr.sub = { s: Tx(s), t: tm } });
   // приглушаем музыку, пока говорит диктор
   if (A.ctx && A.music) { const sp = voPlaying(); A.musG.gain.setTargetAtTime(sp ? .17 : .32, A.ctx.currentTime, .2) }
   at(5.8, () => { sfx('splat'); splash(260, cy - 20, K) }); at(6.9, () => { sfx('splat'); splash(460, cy - 20, INK) });
@@ -71,7 +71,7 @@ function drawBlot(b, alpha) {
 }
 // надпись, которая пишется фломастером
 function writeText(s, x, y, size, col, start, dur, fam, wt) {
-  const k = clamp((TR.t - start) / dur, 0, 1); if (k <= 0) return; ctx.save(); fitF(s, 640, size, fam || TF, wt || '700'); ctx.textAlign = 'center'; const tw = ctx.measureText(s).width, x0 = x - tw / 2;
+  s = Tx(s); const k = clamp((TR.t - start) / dur, 0, 1); if (k <= 0) return; ctx.save(); fitF(s, 640, size, fam || TF, wt || '700'); ctx.textAlign = 'center'; const tw = ctx.measureText(s).width, x0 = x - tw / 2;
   ctx.beginPath(); ctx.rect(x0 - 10, y - size, (tw + 20) * k, size * 2); ctx.clip(); ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.strokeText(s, x, y); ctx.fillStyle = col; ctx.fillText(s, x, y); ctx.restore();
   if (k < 1) drawPen(x0 + tw * k, y + Math.sin(TR.t * 40) * size * .18, true, col === INK || col === EN ? INK : K)
 }

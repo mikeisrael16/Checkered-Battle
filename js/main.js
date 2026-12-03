@@ -21,7 +21,8 @@ addEventListener('resize', resize);
 function update(dt) {
   computeView(); T += dt; scribbleTick();
   const inMenu = scr !== 'battle' && scr !== 'load' && scr !== 'trailer';
-  musicTick(scr === 'trailer' ? 'trailer' : inMenu ? 'menu' : scr === 'battle' && G ? (G.enemies.some(e => e.boss) && G.phase === 'play' ? 'boss' : (G.phase === 'win' || G.phase === 'lose' ? '' : 'battle')) : '');
+  const mm = scr === 'trailer' ? 'trailer' : inMenu ? 'menu' : scr === 'battle' && G ? (G.enemies.some(e => e.boss) && G.phase === 'play' ? 'boss' : (G.phase === 'win' || G.phase === 'lose' ? '' : 'battle')) : '';
+  musicTick(mm); trackTick(mm, dt);
   if (scr === 'trailer' && TR) updateTrailer(dt);
   else if (scr === 'battle' && G) battleUpdate(dt);
   else if (scr !== 'menu') { scribble(false); engine(false) }

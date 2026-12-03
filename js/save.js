@@ -5,6 +5,7 @@
 const SAVE_KEY = 'checkered_battle_save_v1';
 const DIFF = {
   easy: { name: 'Простой', hp: 1, sp: 1, boss: 1, budget: 1, ink: 0, reward: 1, medals: 1 },
+  mid: { name: 'Огневой рубеж', hp: 1.5, sp: 1.08, boss: 1.4, budget: 1.25, ink: -20, reward: .85, medals: 1.25 },
   war: { name: 'Настоящая война', hp: 1.75, sp: 1.12, boss: 1.65, budget: 1.4, ink: -30, reward: .8, medals: 1.5, arm: 1, drop: -1.5 },
 };
 let SAVE = null;

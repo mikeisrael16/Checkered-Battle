@@ -74,7 +74,7 @@ function drawFx() {
       case 'lob': { const u = f.t / f.dur, x = f.x0 + (f.x1 - f.x0) * u, y = f.y0 + (f.y1 - f.y0) * u - Math.sin(u * P) * (f.dur > 1 ? 260 : 110); ctx.fillStyle = K; ctx.beginPath(); ctx.arc(x, y, f.big ? 5 : 4, 0, 2 * P); ctx.fill(); if (Math.random() < .5) part({ t: 'smoke', x, y, vx: 0, vy: 0, g: 0, r: 3, life: .4 }); break }
       case 'bomb': ctx.fillStyle = K; ctx.beginPath(); ctx.ellipse(f.x, f.y, 4, 7, 0, 0, 2 * P); ctx.fill(); break;
       case 'bolt': { ctx.globalAlpha = k; ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4; ctx.beginPath(); let x = f.x + 40, y = -50; ctx.moveTo(x, y); const r = mulberry(f.seed * 1000 | 0); while (y < f.y) { x += (r() - .5) * 50; y += 40; ctx.lineTo(x, Math.min(y, f.y)) } ctx.stroke(); ctx.strokeStyle = K; ctx.lineWidth = 1.5; ctx.stroke(); break }
-      case 'txt': ctx.globalAlpha = Math.min(1, k * 2); ctx.font = '700 ' + f.size + 'px ' + TF; ctx.textAlign = 'center'; ctx.lineWidth = 6; ctx.strokeStyle = '#fff'; ctx.strokeText(f.s, f.x, f.y); ctx.fillStyle = f.col; ctx.fillText(f.s, f.x, f.y); break;
+      case 'txt': { const s = Tx(f.s); ctx.globalAlpha = Math.min(1, k * 2); ctx.font = '700 ' + f.size + 'px ' + TF; ctx.textAlign = 'center'; ctx.lineWidth = 6; ctx.strokeStyle = '#fff'; ctx.strokeText(s, f.x, f.y); ctx.fillStyle = f.col; ctx.fillText(s, f.x, f.y); break }
       case 'drop': { const u = Math.min(1, f.t / f.dur), e = u * u * (3 - 2 * u), I = G.inkIcon, cx = (f.x0 + I[0]) / 2, cy = Math.min(f.y0, I[1]) - 120, x = (1 - e) * (1 - e) * f.x0 + 2 * (1 - e) * e * cx + e * e * I[0], y = (1 - e) * (1 - e) * f.y0 + 2 * (1 - e) * e * cy + e * e * I[1]; dropIcon(x, y, .85); break }
       case 'gdrop': { let x = f.x, y = f.y; if (!f.landed) { const u = f.t / f.fall; x = f.x0 + (f.x - f.x0) * u; y = f.y0 + (f.y - f.y0) * u - Math.sin(u * P) * 70 } const left = f.life - f.t; if (left < 2 && Math.floor(f.t * 8) % 2) break;
         if (f.landed) { const pr = (f.t * 1.4) % 1; ctx.strokeStyle = 'rgba(30,58,138,' + (1 - pr) * .7 + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y + 6, 10 + pr * 16, 4 + pr * 6, 0, 0, 2 * P); ctx.stroke(); ctx.fillStyle = 'rgba(30,58,138,.18)'; ctx.beginPath(); ctx.ellipse(x, y + 7, 10, 3.5, 0, 0, 2 * P); ctx.fill() }
@@ -108,15 +108,15 @@ const ROMAN = ['', 'I', 'II', 'III', 'IV'];
 function popupRects(t) { let y = t.y - 128; if (y < 110 + SAFE) y = t.y + 16; const x = Math.max(30, Math.min(t.x - 75, 540)); return { up: [x, y, x + 72, y + 58], del: [x + 80, y, x + 152, y + 58] } }
 function drawPopup() {
   const t = G.popup; if (!t || G.phase !== 'play') return; const st = unitStats(t.k, t.lv); if (st.r && st.r < 1000) drawRange(t.x, t.y - 20, st.r * (UNITS[t.k].support ? 1 : weatherMod('rng')), K); const R = popupRects(t);
-  text(UNITS[t.k].name + ' ' + ROMAN[t.lv] + (t.kills ? ' · ✝' + t.kills : ''), R.up[0] + 76, R.up[1] - 14, 20, K, 'center', 300);
+  text(Tx(UNITS[t.k].name) + ' ' + ROMAN[t.lv] + (t.kills ? ' · ✝' + t.kills : ''), R.up[0] + 76, R.up[1] - 14, 20, K, 'center', 300);
   if (t.lv < G.maxLv) { const c = upCost(t.k, t.lv), can = G.ink >= c; mbox(R.up, can ? GREEN : GREY, 3, '#fff', 3); text('▲ ' + ROMAN[t.lv + 1], R.up[0] + 36, R.up[1] + 19, 22, can ? GREEN : GREY, 'center'); dropIcon(R.up[0] + 16, R.up[1] + 41, .65); text(c, R.up[0] + 44, R.up[1] + 42, 22, can ? K : GREY, 'center'); addUI(R.up, () => upgrade(t)) }
-  else { mbox(R.up, GREY, 2.5, '#fff', 3); text(t.lv >= 4 ? 'МАКС' : 'макс ' + ROMAN[t.lv], R.up[0] + 36, R.up[1] + 29, 19, GREY, 'center', 66) }
+  else { mbox(R.up, GREY, 2.5, '#fff', 3); text(t.lv >= 4 ? 'МАКС' : Tx('макс ') + ROMAN[t.lv], R.up[0] + 36, R.up[1] + 29, 19, GREY, 'center', 66) }
   mbox(R.del, RED, 3, '#fff', 4); text('✕ стереть', R.del[0] + 36, R.del[1] + 19, 17, RED, 'center'); text('+' + Math.floor(t.spent / 2), R.del[0] + 46, R.del[1] + 42, 22, K, 'center'); dropIcon(R.del[0] + 18, R.del[1] + 41, .65); addUI(R.del, () => erase(t))
 }
 function drawHUD() {
   ctx.textBaseline = 'middle'; let x = 44; const s1 = 'HP: ' + G.hp + '/' + G.maxHp; text(s1, x, 58, 29, G.hp <= G.maxHp / 4 ? RED : K); ctx.font = '29px ' + FN; x += ctx.measureText(s1).width + 18; heart(x, 57, 1.1, G.hp < G.maxHp); x += 28;
-  const s2 = 'ЧЕРНИЛА: '; text(s2, x, 58, 29); ctx.font = '29px ' + FN; x += ctx.measureText(s2).width; const b = 1 + G.inkBump * .25; ctx.save(); ctx.translate(x, 58); ctx.scale(b, b); text(Math.round(G.inkShown), 0, 0, 29, INK); ctx.restore();
-  ctx.font = '29px ' + FN; x += ctx.measureText(String(Math.round(G.inkShown))).width * b + 16; G.inkIcon = [x, 56]; dropIcon(x, 56, 1); x += 26; text('ВОЛНА ' + G.wave + '/' + G.waves.length, x, 58, 29, K, 'left', 625 - x);
+  const s2 = Tx('ЧЕРНИЛА: '); text(s2, x, 58, 29); ctx.font = '29px ' + FN; x += ctx.measureText(s2).width; const b = 1 + G.inkBump * .25; ctx.save(); ctx.translate(x, 58); ctx.scale(b, b); text(Math.round(G.inkShown), 0, 0, 29, INK); ctx.restore();
+  ctx.font = '29px ' + FN; x += ctx.measureText(String(Math.round(G.inkShown))).width * b + 16; G.inkIcon = [x, 56]; dropIcon(x, 56, 1); x += 26; text(Tx('ВОЛНА ') + G.wave + '/' + G.waves.length, x, 58, 29, K, 'left', 625 - x);
   const pr = [640, 26, 700, 86]; mbox(pr, K, 3.2, 'rgba(255,255,255,.6)', 7); ctx.fillStyle = K; ctx.fillRect(658, 41, 8, 30); ctx.fillRect(674, 41, 8, 30); addUI(pr, () => { if (G.phase === 'play') { G.phase = 'pause'; G.popup = null; G.sel = null } });
   bgStroke(ctx, [[24, 94], [230, 95], [460, 93], [622, 95]], K, 3, 4, 1);
   const wd = WEATHER[G.weather]; if (wd && G.w > 0 && !wd.cosmetic) { ctx.globalAlpha = .5 + .5 * G.w; mbox([598, 102, 700, 138], INK, 2, 'rgba(255,255,255,.85)', 5); text(wd.icon + ' ' + Math.round(G.w * 100) + '%', 649, 121, 20, INK, 'center', 96); ctx.globalAlpha = 1 }
@@ -129,12 +129,12 @@ function drawBottomInner() {
   bgStroke(ctx, [[306, 1120], [540, 1118], [714, 1119]], K, 3, 5, 1); bgStroke(ctx, [[306, 1120], [307, 1200], [306, 1276]], K, 3, 6, 1);
   const br = [44, 1138, 296, 1236];
   if (!G.waveRun && G.wave < G.waves.length && G.endT <= 0) { const pulse = 1 + Math.sin(T * 5) * .03; ctx.save(); ctx.translate(170, 1187); ctx.scale(pulse, pulse); ctx.translate(-170, -1187);
-    mbox(br, K, 4, 'rgba(255,255,255,.75)', 9); mbox([50, 1144, 290, 1230], K, 1.8, null, 12); fitF('НАЧАТЬ ВОЛНУ!', 220, 44, TF, '700'); ctx.textAlign = 'center'; ctx.fillStyle = K; ctx.fillText('НАЧАТЬ ВОЛНУ!', 170, 1190); ctx.restore(); addUI(br, startWave) }
-  else if (G.waveRun) { mbox(br, K, 3.5, 'rgba(255,255,255,.65)', 9); const sl = (G.spd > 1 ? '▶▶' : '▶') + ' СКОРОСТЬ ×' + G.spd; fitF(sl, 220, 42, TF, '700'); ctx.textAlign = 'center'; ctx.fillStyle = G.spd > 1 ? RED : K; ctx.fillText(sl, 170, 1190); addUI(br, () => { G.spd = G.spd > 1 ? 1 : 2 }) }
-  { const hs = G.waveRun ? 'Тапай по каплям чернил на карте!' : 'Нажми на бойца — улучшить/стереть'; fitF(hs, 250, 19, FN); ctx.textAlign = 'center'; ctx.fillStyle = GREY; ctx.fillText(hs, 170, 1260) }
+    mbox(br, K, 4, 'rgba(255,255,255,.75)', 9); mbox([50, 1144, 290, 1230], K, 1.8, null, 12); fitF(Tx('НАЧАТЬ ВОЛНУ!'), 220, 44, TF, '700'); ctx.textAlign = 'center'; ctx.fillStyle = K; ctx.fillText(Tx('НАЧАТЬ ВОЛНУ!'), 170, 1190); ctx.restore(); addUI(br, startWave) }
+  else if (G.waveRun) { mbox(br, K, 3.5, 'rgba(255,255,255,.65)', 9); const sl = (G.spd > 1 ? '▶▶' : '▶') + Tx(' СКОРОСТЬ ×') + G.spd; fitF(sl, 220, 42, TF, '700'); ctx.textAlign = 'center'; ctx.fillStyle = G.spd > 1 ? RED : K; ctx.fillText(sl, 170, 1190); addUI(br, () => { G.spd = G.spd > 1 ? 1 : 2 }) }
+  { const hs = Tx(G.waveRun ? 'Тапай по каплям чернил на карте!' : 'Нажми на бойца — улучшить/стереть'); fitF(hs, 250, 19, FN); ctx.textAlign = 'center'; ctx.fillStyle = GREY; ctx.fillText(hs, 170, 1260) }
   slotLayout().forEach((r, i) => { const k = G.squad[i], u = UNITS[k], on = G.sel === k, rich = G.ink >= u.cost, w = r[2] - r[0];
     ctx.globalAlpha = rich || on ? 1 : .4; mbox(r, on ? AMBER : K, on ? 4.5 : 3, on ? '#fff5d1' : 'rgba(255,255,255,.75)', 20 + i);
-    fitF(u.name, w - 6, 16, FN); ctx.textAlign = 'center'; ctx.fillStyle = K; ctx.fillText(u.name, (r[0] + r[2]) / 2, r[1] + 14);
+    fitF(Tx(u.name), w - 6, 16, FN); ctx.textAlign = 'center'; ctx.fillStyle = K; ctx.fillText(Tx(u.name), (r[0] + r[2]) / 2, r[1] + 14);
     const f = unitFig(k, 1), s = Math.min(.95, (w - 10) / f.bw, 62 / f.bh); drawFig(ctx, f, (r[0] + r[2]) / 2 - f.cx * s, r[1] + 92, false, s, 7 + i, .4);
     if (u.air) { ctx.font = '14px ' + FN; ctx.fillStyle = INK; ctx.textAlign = 'right'; ctx.fillText('✈', r[2] - 4, r[3] - 8) }
     dropIcon((r[0] + r[2]) / 2 - 14, 1258, .7); text(u.cost, (r[0] + r[2]) / 2 - 2, 1259, 22, rich ? K : RED, 'left'); ctx.globalAlpha = 1;
@@ -142,20 +142,20 @@ function drawBottomInner() {
 }
 function drawTopInfo() {
   const boss = G.enemies.find(e => e.boss);
-  if (boss) { const pulse = .5 + .5 * Math.sin(T * 8); text(BOSSES[boss.ty].name, 30, 124, 22, RED, 'left', 150); ctx.fillStyle = '#fff'; ctx.fillRect(185, 114, 400, 18); ctx.fillStyle = RED; ctx.fillRect(185, 114, 400 * Math.max(0, boss.hp / boss.max), 18); mbox([185, 114, 585, 132], K, 2.5, null, 3);
+  if (boss) { const pulse = .5 + .5 * Math.sin(T * 8); text(Tx(BOSSES[boss.ty].name), 30, 124, 22, RED, 'left', 150); ctx.fillStyle = '#fff'; ctx.fillRect(185, 114, 400, 18); ctx.fillStyle = RED; ctx.fillRect(185, 114, 400 * Math.max(0, boss.hp / boss.max), 18); mbox([185, 114, 585, 132], K, 2.5, null, 3);
     ctx.globalAlpha = pulse; text('⚠ не дай доехать до базы!', 360, 152, 20, RED, 'center'); ctx.globalAlpha = 1; return }
   let h = null;
-  if (G.sel) h = UNITS[G.sel].name + ': веди пальцем по карте и отпусти';
+  if (G.sel) h = Tx(UNITS[G.sel].name) + Tx(': веди пальцем по карте и отпусти');
   else if (!G.picked && G.fx.some(f => f.k === 'gdrop')) h = 'Капли упали на карту — тапни, чтобы собрать!';
   else if (!G.towers.length && !G.waveRun) h = 'Выбери бойца внизу и нарисуй его у дороги';
   else if (!G.waveRun && G.wave < G.waves.length && G.endT <= 0) h = 'Готов? Жми «НАЧАТЬ ВОЛНУ!»';
-  if (h) { fitF(h, 560, 24, FN); const w = ctx.measureText(h).width + 30; ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillRect(330 - w / 2, 106, w, 36); mbox([330 - w / 2, 106, 330 + w / 2, 142], GREY, 1.8, null, 2); ctx.textAlign = 'center'; ctx.fillStyle = K; ctx.fillText(h, 330, 125) }
+  if (h) { h = Tx(h); fitF(h, 560, 24, FN); const w = ctx.measureText(h).width + 30; ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillRect(330 - w / 2, 106, w, 36); mbox([330 - w / 2, 106, 330 + w / 2, 142], GREY, 1.8, null, 2); ctx.textAlign = 'center'; ctx.fillStyle = K; ctx.fillText(h, 330, 125) }
 }
-function drawBanner() { const b = G.banner; if (!b) return; const k = b.t / b.dur, a = k < .1 ? k / .1 : k > .75 ? (1 - k) / .25 : 1, s = k < .1 ? .6 + 4 * k : 1;
+function drawBanner() { const b = G.banner; if (!b) return; const btx = Tx(b.text), bsub = Tx(b.sub); const k = b.t / b.dur, a = k < .1 ? k / .1 : k > .75 ? (1 - k) / .25 : 1, s = k < .1 ? .6 + 4 * k : 1;
   ctx.save(); ctx.globalAlpha = Math.max(0, a); ctx.translate(360, VH * .41); ctx.rotate(-.04); ctx.scale(s, s); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  fitF(b.text, 640, 92, TF, '700'); ctx.lineWidth = 12; ctx.strokeStyle = '#fff'; ctx.strokeText(b.text, 0, 0); ctx.fillStyle = b.col; ctx.fillText(b.text, 0, 0);
-  const w = Math.min(520, b.text.length * 40); drawStroke(ctx, [[-w / 2, 44], [0, 40], [w / 2, 46]], b.col, 4, b.text.length, 2);
-  if (b.sub) { fitF(b.sub, 640, 32, FN); ctx.lineWidth = 7; ctx.strokeStyle = '#fff'; ctx.strokeText(b.sub, 0, 86); ctx.fillStyle = K; ctx.fillText(b.sub, 0, 86) } ctx.restore() }
+  fitF(btx, 640, 92, TF, '700'); ctx.lineWidth = 12; ctx.strokeStyle = '#fff'; ctx.strokeText(btx, 0, 0); ctx.fillStyle = b.col; ctx.fillText(btx, 0, 0);
+  const w = Math.min(520, btx.length * 40); drawStroke(ctx, [[-w / 2, 44], [0, 40], [w / 2, 46]], b.col, 4, b.text.length, 2);
+  if (bsub) { fitF(bsub, 640, 32, FN); ctx.lineWidth = 7; ctx.strokeStyle = '#fff'; ctx.strokeText(bsub, 0, 86); ctx.fillStyle = K; ctx.fillText(bsub, 0, 86) } ctx.restore() }
 function drawIntro() {
   const t = G.introT; let tip = null;
   if (t < 3.4) { const k1 = Math.min(1, t / 1.7), k2 = Math.max(0, Math.min(1, (t - 1.7) / 1.7)); const a = bgStroke(ctx, G.RL, K, 3.6, 3, .4, G.EL * k1); tip = a.tip; if (k2 > 0) { const b = bgStroke(ctx, G.RR, K, 3.6, 9, .4, G.EL * k2); tip = b.tip } }
@@ -163,7 +163,7 @@ function drawIntro() {
   if (t >= 3.8) { const bp = Math.min(1, (t - 3.8) / 1.8) * BASE_FIG.L; const bt = drawBase(bp >= BASE_FIG.L ? undefined : bp); if (bp < BASE_FIG.L) tip = bt }
   if (tip && t < 5.6) drawPen(tip[0], tip[1], true);
   ctx.save(); ctx.globalAlpha = .6 + .4 * Math.sin(T * 4); text('коснись, чтобы пропустить', 360, VH - 100, 24, GREY, 'center'); ctx.restore();
-  title('Уровень ' + G.n + ' · ' + G.lv.name, 360, 140 + SAFE, 60, K, 620, -.03);
+  title(Tx('Уровень ') + G.n + ' · ' + Tx(G.lv.name), 360, 140 + SAFE, 60, K, 620, -.03);
   addUI([-1000, -1000, 3000, 3000], endIntro)
 }
 function battleRender() {

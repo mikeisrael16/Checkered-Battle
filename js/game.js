@@ -75,11 +75,11 @@ function startLevel(n, squad) {
   if (TUTORIALS[n] && !SAVE.seen['t' + n]) { G.phase = 'tut'; G.tutPages = TUTORIALS[n]; G.tutI = 0 }
   scr = 'battle'; ambBoomT = 4;
 }
-function endIntro() { G.phase = 'play'; G.introT = 99; scribble(false); showBanner('УРОВЕНЬ ' + G.n, K, G.lv.name, 2.2); sfx('bugle') }
+function endIntro() { G.phase = 'play'; G.introT = 99; scribble(false); showBanner(Tx('УРОВЕНЬ ') + G.n, K, Tx(G.lv.name), 2.2); sfx('bugle') }
 function showBanner(text, col, sub, dur) { G.banner = { text, col: col || K, sub, t: 0, dur: dur || 2 } }
 function startWave() {
   if (G.waveRun || G.wave >= G.waves.length || G.phase !== 'play') return; G.queue = G.waves[G.wave].slice(); G.wave++; G.waveT = 0; G.waveRun = true; G.popup = null;
-  showBanner('ВОЛНА ' + G.wave, K, G.wave === G.waves.length ? 'Готовься — идёт босс: ' + BOSSES[G.lv.boss].name + '!' : null); sfx('bugle');
+  showBanner(Tx('ВОЛНА ') + G.wave, K, G.wave === G.waves.length ? Tx('Готовься — идёт босс: ') + Tx(BOSSES[G.lv.boss].name) + '!' : null); sfx('bugle');
   const bm = shopLv('bmine'); for (let i = 0; i < bm * 2; i++) { const d = G.PL - 90 - i * 55; if (d > 0) { const p = pathAt(d); G.mines.push({ x: p[0], y: p[1], d, dmg: 150, aoe: 55, own: null }) } }
 }
 // ---------- враги ----------
@@ -91,7 +91,7 @@ function spawn(ty, atD, boss) {
   else { const p = pathAt(e.d); e.x = p[0]; e.y = p[1] }
   if (d.para || (atD && !boss && ty === 'para')) { e.drop = 1.6 }
   G.enemies.push(e);
-  if (boss) { showBanner(BOSSES[ty].name.toUpperCase() + '!', RED, 'Не дай доехать до базы!', 2.6); sfx('alarm') }
+  if (boss) { showBanner(Tx(BOSSES[ty].name).toUpperCase() + '!', RED, 'Не дай доехать до базы!', 2.6); sfx('alarm') }
   return e
 }
 function enemyProg(e) { return e.air ? e.d / e.LA : e.d / G.PL }
@@ -188,7 +188,7 @@ function weatherMod(key) { const w = WEATHER[G.weather]; if (!w || w.cosmetic ||
 function updateWeather(dt) {
   const wd = WEATHER[G.weather]; if (!wd) return;
   if (!wd.cosmetic) { const p = (G.time + 8) % 38; G.w = p < 12 ? 0 : p < 15 ? (p - 12) / 3 : p < 31 ? 1 : p < 34 ? 1 - (p - 31) / 3 : 0;
-    if (G.w > 0 && G.wPrev === 0) { showBanner(wd.name.toUpperCase() + '!', INK, wd.desc ? wd.desc.split(':')[1].trim() : null, 2.6); sfx('whistle') } G.wPrev = G.w }
+    if (G.w > 0 && G.wPrev === 0) { showBanner(Tx(wd.name).toUpperCase() + '!', INK, wd.desc ? (Tx(wd.desc).split(':')[1] || '').trim() : null, 2.6); sfx('whistle') } G.wPrev = G.w }
   // фоновые звуки погоды
   const ww = G.w; if (G.weather === 'rain' || G.weather === 'storm') ambLoop('rain', .25 * ww); if (['sand', 'blizzard', 'storm', 'snow'].includes(G.weather)) ambLoop('wind', (G.weather === 'snow' ? .08 : .3) * ww);
   // молнии
@@ -281,7 +281,7 @@ function battleUpdate(rdt) {
 }
 function reachBase(e) {
   e.dead = true; G.baseShake = .5;
-  if (e.boss) { G.hp = 0; G.loseWhy = enemyDef(e.ty).name + ' прорвался на базу!'; explosion(G.baseC[0], G.baseC[1], true); sfx('bigboom'); engine(false) }
+  if (e.boss) { G.hp = 0; G.loseWhy = Tx(enemyDef(e.ty).name) + Tx(' прорвался на базу!'); explosion(G.baseC[0], G.baseC[1], true); sfx('bigboom'); engine(false) }
   else { G.hp = Math.max(0, G.hp - e.dmg); sfx('castle'); txt(G.baseC[0], G.baseC[1] - 90, '-' + e.dmg + ' HP', RED, 36); if (G.hp <= 0) G.loseWhy = 'Враги захватили базу…' }
 }
 function flameJet(e, t) { const fx0 = e.x + (e.flip ? -30 : 30) * e.sc, fy0 = e.y - 27 * e.sc, dx = t.x - fx0, dy = t.y - 20 - fy0; for (let i = 0; i < 18; i++) { const u = rr(.1, 1); part({ t: 'fire', x: fx0 + dx * u * .2, y: fy0 + dy * u * .2, vx: dx * rr(1.4, 2.2), vy: dy * rr(1.4, 2.2) - 20, g: -40, r: rr(4, 9), life: rr(.35, .6) }) } }

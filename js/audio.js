@@ -109,6 +109,15 @@ function ambTick(dt, battle) {
 }
 
 // ---------------- музыка ----------------
+// ---- музыка боя из файлов: обычная и для босса (плавный переход) ----
+const TRACKS = {};
+function trackTick(mode, dt) {
+  if (!TRACKS.battle) for (const k of ['battle', 'boss']) { const a = new Audio('assets/audio/music_' + k + '.mp3'); a.loop = true; a.preload = 'auto'; a.volume = 0; a._v = 0; TRACKS[k] = a }
+  for (const k in TRACKS) { const a = TRACKS[k], on = A.music && mode === k && !document.hidden, tgt = on ? (k === 'boss' ? .6 : .5) : 0;
+    a._v += (tgt - a._v) * Math.min(1, dt * (on ? 1.2 : 2.5)); if (Math.abs(a._v - tgt) < .005) a._v = tgt; try { a.volume = clamp(a._v, 0, 1) } catch (e) { }
+    if (on && a.paused) { if (k === 'boss' && a._v < .02) a.currentTime = 0; const p = a.play(); if (p && p.catch) p.catch(() => { }) }
+    if (!on && a._v <= .005 && !a.paused) a.pause() }
+}
 // эпичная музыка трейлера: слои включаются по времени ролика
 const TMEL = [62, 0, 65, 69, 67, 0, 65, 64, 62, 0, 57, 0, 62, 65, 69, 74, 72, 0, 70, 69, 67, 0, 65, 67, 69, 0, 0, 0, 74, 0, 0, 0];
 function trailerMusic() {
@@ -150,6 +159,7 @@ function musicTick(mode) {
   if (mode !== mus.mode) { mus.mode = mode; mus.step = 0; mus.next = C.currentTime + .1 }
   if (!mode) return;
   if (mode === 'trailer') { trailerMusic(); return }
+  if (mode === 'battle' || mode === 'boss') return; // играют файлы (trackTick)
   const M = MUS[mode], e8 = 60 / M.bpm / 2;
   if (mus.next < C.currentTime) mus.next = C.currentTime + .05;
   while (mus.next < C.currentTime + .25) {
