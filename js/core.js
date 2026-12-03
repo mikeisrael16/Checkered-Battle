@@ -8,6 +8,8 @@ const K = '#161616', EN = '#1d4ed8', ENL = '#8fb0f4', BLOOD = '#c81e1e', RED = '
   BROWN = '#8b5a2b', INK = '#1e3a8a', PAPER = '#f8f9f7', AMBER = '#f59e0b', GREEN = '#15803d', GOLD = '#d4a017';
 const FN = "Neucha, Caveat, 'Comic Sans MS', cursive", TF = "Caveat, Neucha, 'Comic Sans MS', cursive";
 let W, H, DPR, SC, OX, OY, T = 0;
+// VH — видимая логическая высота (на длинных телефонах больше 1280), DY = VH-1280, MS — масштаб карты боя
+let VH = 1280, DY = 0, MS = 1, UIDY = 0;
 
 // ---------- утилиты ----------
 const rr = (a, b) => a + Math.random() * (b - a);
@@ -55,18 +57,24 @@ function gridPaper(c) {
   for (let x = ox; x < c.canvas.width; x += step) { c.moveTo(x, 0); c.lineTo(x, c.canvas.height) } for (let y = oy; y < c.canvas.height; y += step) { c.moveTo(0, y); c.lineTo(c.canvas.width, y) } c.stroke()
 }
 // лист-картинка на всю логическую область + продолжение листа вверх/вниз на длинных экранах
-function drawPage(c, im) {
+// mode: 'top' — лист сверху, продолжение вниз; 'bottom' — лист прижат к низу; 'cover' — растянуть на весь экран (поле боя)
+function drawPage(c, im, mode) {
   if (!im || !im.width) return; const k = im.height / LH;
+  if (mode === 'cover') { const m = VH / LH, w = LW * m; c.drawImage(im, 360 - w / 2, 0, w, VH); if (m > 1.02) drawSpiral(c); return }
+  if (mode === 'bottom') { for (let y = DY - 40; y > -OY / SC - 40; y -= 40) c.drawImage(im, 0, 2 * k, im.width, 40 * k, 0, y, LW, 40); c.drawImage(im, 0, DY, LW, LH); return }
   // чистая полоса у верхнего края листа (сетка + пружина) повторяется вверх и вниз
   for (let y = -40; y > -OY / SC - 40; y -= 40) c.drawImage(im, 0, 2 * k, im.width, 40 * k, 0, y, LW, 40);
   for (let y = LH; y < (H - OY) / SC + 40; y += 40) c.drawImage(im, 0, 2 * k, im.width, 40 * k, 0, y, LW, 40);
   c.drawImage(im, 0, 0, LW, LH)
 }
+// пружина блокнота слева (когда картинка растянута и её пружина ушла за край)
+function drawSpiral(c) { c.save(); for (let y = 14; y < VH; y += 37) { c.fillStyle = '#fff'; c.strokeStyle = '#888'; c.lineWidth = 1.5; c.beginPath(); c.arc(36, y + 5, 5, 0, 2 * P); c.fill(); c.stroke();
+  c.fillStyle = '#1e1e1e'; c.beginPath(); c.moveTo(0, y); c.quadraticCurveTo(30, y - 6, 38, y + 3); c.quadraticCurveTo(30, y + 13, 0, y + 9); c.closePath(); c.fill(); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(4, y + 2, 18, 2) } c.restore() }
 function bgStroke(c, pts, col, w, seed, amp, lim) { c.globalAlpha = .16; drawStroke(c, pts, col, w + 3, seed, amp, lim); c.globalAlpha = 1; return drawStroke(c, pts, col, w, seed, amp, lim) }
 
 // ---------- текст и элементы интерфейса ----------
 let ui = [];
-function addUI(r, fn, tag) { ui.push({ r, fn, tag }) }
+function addUI(r, fn, tag) { ui.push({ r: [r[0], r[1] + UIDY, r[2], r[3] + UIDY], fn, tag }) }
 function inR(p, r) { return p[0] >= r[0] && p[0] <= r[2] && p[1] >= r[1] && p[1] <= r[3] }
 function fitF(str, maxW, size, fam, wt) { let z = size; do { ctx.font = (wt || '') + ' ' + z + 'px ' + fam; if (ctx.measureText(str).width <= maxW) break; z -= 2 } while (z > 12); return z }
 function text(s, x, y, size, col, align, maxW) { if (maxW) fitF(String(s), maxW, size, FN); else ctx.font = size + 'px ' + FN; ctx.fillStyle = col || K; ctx.textAlign = align || 'left'; ctx.fillText(s, x, y) }

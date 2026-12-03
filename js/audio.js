@@ -109,6 +109,24 @@ function ambTick(dt, battle) {
 }
 
 // ---------------- музыка ----------------
+// эпичная музыка трейлера: слои включаются по времени ролика
+const TMEL = [62, 0, 65, 69, 67, 0, 65, 64, 62, 0, 57, 0, 62, 65, 69, 74, 72, 0, 70, 69, 67, 0, 65, 67, 69, 0, 0, 0, 74, 0, 0, 0];
+function trailerMusic() {
+  const C = A.ctx, e8 = 60 / 84 / 2; if (mus.next < C.currentTime) mus.next = C.currentTime + .05;
+  while (mus.next < C.currentTime + .25) {
+    const t = mus.next, i = mus.step, tt = TR ? TR.t + (t - C.currentTime) : 99;
+    if (tt < 12.4) { if (i % 16 === 0) { pad(t, mf(50), e8 * 17); pad(t, mf(57), e8 * 17); tone(t, mf(38), e8 * 16, 'sine', .25, A.musG, null, .8) } if (tt > 4.5 && i % 4 === 0) musicBox(t, mf([62, 65, 69, 74, 69, 65, 62, 57][(i / 4) % 8])) }
+    else if (tt < 15) { }
+    else if (tt < 21.3) { if (i % 4 === 0) { tone(t, 58, .6, 'sine', .75, A.musG, 32); nb(t, .4, 'lowpass', 180, .7, .5, A.musG) } if (i % 8 === 6) tone(t, 70, .4, 'sine', .5, A.musG, 35);
+      if (i % 8 === 0) { brass(t, mf(38), e8 * 4, .12, A.musG); brass(t, mf(45), e8 * 4, .08, A.musG) } if (i % 16 === 0) pad(t, mf(50), e8 * 17) }
+    else if (tt < 29.4) { if (i % 2 === 0) { tone(t, 58, .45, 'sine', .8, A.musG, 32); nb(t, .3, 'lowpass', 200, .7, .45, A.musG) } if (i % 4 === 2) nb(t, .15, 'bandpass', 2200, .6, .3, A.musG);
+      if (i % 16 >= 13) { nb(t, .06, 'bandpass', 2400, .6, .25, A.musG); nb(t + e8 / 2, .06, 'bandpass', 2400, .6, .25, A.musG) }
+      const m = TMEL[i % 32]; if (m) { brass(t, mf(m), e8 * 1.8, .14, A.musG); brass(t, mf(m - 12), e8 * 1.8, .07, A.musG) }
+      if (i % 8 === 0) { tone(t, mf(38), e8 * 7, 'sawtooth', .1, A.musG); pad(t, mf(50), e8 * 9) } }
+    else if (tt < 40) { if (i % 16 === 0) { pad(t, mf(50), e8 * 17); pad(t, mf(54), e8 * 17); pad(t, mf(57), e8 * 17) } if (i % 8 === 0) tone(t, 50, .9, 'sine', .45, A.musG, 30) }
+    mus.next += e8; mus.step++
+  }
+}
 // 0: меню (вальс-шкатулка), 1: бой (марш), 2: босс (тревожная)
 const MUS = {
   menu: { bpm: 84, mel: [76, 0, 72, 0, 69, 72, 77, 0, 76, 74, 72, 0, 76, 0, 72, 0, 67, 72, 74, 0, 71, 0, 67, 0, 72, 0, 76, 0, 81, 79, 77, 0, 74, 0, 77, 76, 74, 0, 71, 68, 71, 0, 69, 0, 0, 0, 0, 0],
@@ -130,7 +148,9 @@ function pad(t, f, d) { for (const k of [1, 1.5, 2]) { const C = A.ctx, o = C.cr
 function musicTick(mode) {
   if (!A.ctx || !A.music || A.ctx.state !== 'running') return; const C = A.ctx;
   if (mode !== mus.mode) { mus.mode = mode; mus.step = 0; mus.next = C.currentTime + .1 }
-  if (!mode) return; const M = MUS[mode], e8 = 60 / M.bpm / 2;
+  if (!mode) return;
+  if (mode === 'trailer') { trailerMusic(); return }
+  const M = MUS[mode], e8 = 60 / M.bpm / 2;
   if (mus.next < C.currentTime) mus.next = C.currentTime + .05;
   while (mus.next < C.currentTime + .25) {
     const t = mus.next;

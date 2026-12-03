@@ -28,12 +28,12 @@ function roadFill(c, a) {
     for (const o of [-12, 12]) { const x = G.S[i][0] - ty * o, y = G.S[i][1] + tx * o; c.beginPath(); c.moveTo(x - tx * 5, y - ty * 5); c.lineTo(x + tx * 5, y + ty * 5); c.stroke() } }
   c.restore()
 }
-function snowify(c) { c.save(); c.fillStyle = 'rgba(235,242,255,.38)'; c.fillRect(0, 0, LW, LH); const r = mulberry(77); c.fillStyle = '#fff'; c.strokeStyle = 'rgba(80,100,140,.5)'; c.lineWidth = 1.2;
-  for (let i = 0; i < 60; i++) { const x = r() * LW, y = 120 + r() * 1000, w = 14 + r() * 30; c.beginPath(); c.ellipse(x, y, w, w * .3, 0, P, 2 * P); c.fill(); c.stroke() } c.restore() }
+function snowify(c) { c.save(); c.fillStyle = 'rgba(235,242,255,.38)'; c.fillRect(-100, 0, LW + 200, VH); const r = mulberry(77); c.fillStyle = '#fff'; c.strokeStyle = 'rgba(80,100,140,.5)'; c.lineWidth = 1.2;
+  for (let i = 0; i < 70; i++) { const x = r() * LW, y = 120 + r() * (VH - 280), w = 14 + r() * 30; c.beginPath(); c.ellipse(x, y, w, w * .3, 0, P, 2 * P); c.fill(); c.stroke() } c.restore() }
 function buildLevelBG() {
   for (const k of ['bgA', 'bgB']) {
     const b = G[k] || (G[k] = document.createElement('canvas')); b.width = cv.width; b.height = cv.height; const c = b.getContext('2d'); gridPaper(c); c.setTransform(DPR * SC, 0, 0, DPR * SC, DPR * OX, DPR * OY);
-    drawPage(c, IMGS[G.lv.img]); if (G.lv.snow) snowify(c);
+    drawPage(c, IMGS[G.lv.img], 'cover'); if (G.lv.snow) snowify(c);
     if (k === 'bgB') { roadFill(c, 1); bgStroke(c, G.RL, K, 3.6, 3, .4); bgStroke(c, G.RR, K, 3.6, 9, .4) }
   }
 }
@@ -58,16 +58,20 @@ function genWaves(n) {
 }
 // ---------- старт уровня ----------
 function startLevel(n, squad) {
-  const lv = LEVELS[n], p = buildPath(lv.path), dc = diffCfg();
+  // карта растягивается на весь экран: координаты дороги и базы масштабируются вместе с картинкой
+  const lv = LEVELS[n], m = VH / LH, mx = x => 360 + (x - 360) * m, my = y => y * m;
+  const pts = lv.path.map(([x, y]) => [mx(x), my(y)]), bs = lv.base.s, base = { x: clamp(mx(lv.base.x), 90 * bs, LW - 102 * bs), y: Math.min(my(lv.base.y), VH - 172), s: bs };
+  const last = pts[pts.length - 1]; last[0] += base.x - mx(lv.base.x); last[1] += base.y - my(lv.base.y);
+  const p = buildPath(pts), dc = diffCfg();
   G = Object.assign(p, {
     n, lv, squad: squad.slice(0, 5), towers: [], enemies: [], fx: [], ground: [], mines: [], waves: genWaves(n), wave: 0, waveRun: false, queue: [], waveT: 0, spd: 1,
     ink: 120 + 25 * shopLv('ink') + dc.ink, inkShown: 0, maxHp: 20 + 5 * shopLv('fort'), hp: 0, sel: null, ghost: null, popup: null, banner: null, endT: 0, baseShake: 0, inkBump: 0, shake: 0,
     picked: 0, loseWhy: '', phase: 'intro', introT: 0, time: 0, weather: lv.weather || null, w: 0, wPrev: 0, wp: [], flash: 0, bgunCool: 0, result: null, tutPages: null, tutI: 0,
     spf: clamp(p.PL / 2000, .5, 1.25), maxLv: maxUnitLv(n), inkIcon: [420, 58]
   });
-  G.hp = G.maxHp; G.inkShown = G.ink; G.base = lv.base; G.baseC = [lv.base.x, lv.base.y - 70 * lv.base.s];
+  G.hp = G.maxHp; G.inkShown = G.ink; G.base = base; G.baseC = [base.x, base.y - 70 * base.s]; G.VH = VH; G.M = m;
   if (WEATHER[G.weather] && WEATHER[G.weather].cosmetic) G.w = 1;
-  buildLevelBG();
+  scr = 'battle'; viewKey = ''; computeView();
   if (TUTORIALS[n] && !SAVE.seen['t' + n]) { G.phase = 'tut'; G.tutPages = TUTORIALS[n]; G.tutI = 0 }
   scr = 'battle'; ambBoomT = 4;
 }
@@ -83,7 +87,7 @@ function spawn(ty, atD, boss) {
   const d = enemyDef(ty), dc = diffCfg(), lvMul = 1 + .13 * (G.n - 1), hp = boss ? d.hp * dc.boss : d.hp * lvMul * dc.hp;
   const e = { ty, hp, max: hp, sp: d.sp * (.95 + Math.random() * .1) * dc.sp, arm: d.arm + (boss ? 0 : Math.floor((G.n - 1) / 4)), ink: Math.round(d.ink * dc.reward), dmg: d.dmg || 1, hy: d.hy, sc: d.sc, boss: !!boss, air: !!d.air, veh: !!d.veh,
     d: atD || 0, x: 0, y: 0, ph: Math.random() * 6, flip: false, seed: Math.random() * 100, cool: rr(1.5, 3), cool2: 4, burn: 0, burnT: 0, drop: 0, summoned: false };
-  if (e.air) { e.A = [-110, 260 + rr(-40, 40)]; e.B = [G.baseC[0], G.baseC[1] - 30]; e.LA = Math.hypot(e.B[0] - e.A[0], e.B[1] - e.A[1]); e.x = e.A[0]; e.y = e.A[1]; e.flip = e.B[0] < e.A[0]; sfx('plane') }
+  if (e.air) { e.A = [-110, 260 * G.M + rr(-40, 40)]; e.B = [G.baseC[0], G.baseC[1] - 30]; e.LA = Math.hypot(e.B[0] - e.A[0], e.B[1] - e.A[1]); e.x = e.A[0]; e.y = e.A[1]; e.flip = e.B[0] < e.A[0]; sfx('plane') }
   else { const p = pathAt(e.d); e.x = p[0]; e.y = p[1] }
   if (d.para || (atD && !boss && ty === 'para')) { e.drop = 1.6 }
   G.enemies.push(e);
@@ -94,7 +98,7 @@ function enemyProg(e) { return e.air ? e.d / e.LA : e.d / G.PL }
 function enemyPos(e) { return [e.x, e.y - e.hy * e.sc - (e.air ? 0 : 0)] }
 // ---------- бойцы ----------
 function canPlace(x, y) {
-  if (y < 125 || y > 1105 || x < 38 || x > 700) return false; const b = G.base;
+  if (y < 125 || y > VH - 175 || x < 44 || x > 700) return false; const b = G.base;
   if (x > b.x - 105 * b.s && x < b.x + 105 * b.s && y > b.y - 175 * b.s && y < b.y + 10) return false;
   if (distPath(x, y - 12)[0] < 58) return false; for (const t of G.towers) if (Math.hypot(t.x - x, t.y - y) < 50) return false; return true
 }
@@ -142,7 +146,7 @@ function dropInk(e) {
   G.fx.push({ k: 'drop', x0: e.x, y0: e.y - e.hy * e.sc, t: 0, dur: .75, amt: auto });
   const n = e.boss ? 8 : (e.ink >= 14 ? 2 : 1), life = 7.5 + 2 * shopLv('hands') + (G.weather === 'smog' ? 3 : 0);
   for (let i = 0; i < n; i++) { const a = i === n - 1 ? rest : Math.floor((total - auto) / n); rest -= a; if (a <= 0) continue;
-    const sp = e.boss ? 90 : 45; const tx = clamp(e.x + rr(-sp, sp), 40, 690), ty = clamp(e.y + rr(-sp / 2, sp / 1.5), 130, 1100);
+    const sp = e.boss ? 90 : 45; const tx = clamp(e.x + rr(-sp, sp), 40, 690), ty = clamp(e.y + rr(-sp / 2, sp / 1.5), 130, VH - 180);
     G.fx.push({ k: 'gdrop', x0: e.x, y0: e.y - e.hy * e.sc, x: tx, y: ty, t: 0, fall: .45, life, amt: a, landed: false }) }
 }
 function collectAt(p, r) { let got = false; for (const f of G.fx) if (f.k === 'gdrop' && !f.done && f.t > .2 && Math.hypot(f.x - p[0], f.y - 6 - p[1]) < r) { f.done = 1; got = true; G.picked++;
@@ -193,15 +197,15 @@ function updateWeather(dt) {
   const want = { snow: 70, sand: 90, rain: 140, fog: 14, blizzard: 160, storm: 150, smog: 18, night: 0 }[G.weather] * ww | 0;
   while (G.wp.length < want) G.wp.push(newWP(true)); if (G.wp.length > want) G.wp.length = want;
   const wind = { sand: 420, blizzard: 260, storm: 180, snow: 30, rain: 60, fog: 18, smog: 25 }[G.weather] || 0;
-  for (const q of G.wp) { q.x += (q.vx + wind) * dt; q.y += q.vy * dt; q.a += dt; if (q.x > LW + 60 || q.y > LH + 40) Object.assign(q, newWP(false)) }
+  for (const q of G.wp) { q.x += (q.vx + wind) * dt; q.y += q.vy * dt; q.a += dt; if (q.x > LW + 60 || q.y > VH + 40) Object.assign(q, newWP(false)) }
   // ветер шторма сдувает капли
   if (G.weather === 'storm' && ww > 0) for (const f of G.fx) if (f.k === 'gdrop' && f.landed) f.x += 18 * ww * dt;
 }
 function newWP(any) {
-  const t = G.weather, x = any ? rr(-60, LW) : rr(-200, -20), y = any ? rr(0, LH) : rr(-40, LH);
-  if (t === 'rain' || t === 'storm') return { x: any ? rr(0, LW) : rr(-100, LW), y: any ? rr(0, LH) : -20, vx: 80, vy: rr(700, 900), a: 0, s: rr(10, 18) };
-  if (t === 'snow' || t === 'blizzard') return { x: any ? rr(0, LW) : rr(-100, LW), y: any ? rr(0, LH) : -10, vx: rr(-20, 20), vy: rr(40, 90) * (t === 'blizzard' ? 2 : 1), a: rr(0, 6), s: rr(2, 4.5) };
-  if (t === 'fog' || t === 'smog') return { x, y: rr(100, 1100), vx: rr(5, 20), vy: 0, a: 0, s: rr(70, 150) };
+  const t = G.weather, x = any ? rr(-60, LW) : rr(-200, -20), y = any ? rr(0, VH) : rr(-40, VH);
+  if (t === 'rain' || t === 'storm') return { x: any ? rr(0, LW) : rr(-100, LW), y: any ? rr(0, VH) : -20, vx: 80, vy: rr(700, 900), a: 0, s: rr(10, 18) };
+  if (t === 'snow' || t === 'blizzard') return { x: any ? rr(0, LW) : rr(-100, LW), y: any ? rr(0, VH) : -10, vx: rr(-20, 20), vy: rr(40, 90) * (t === 'blizzard' ? 2 : 1), a: rr(0, 6), s: rr(2, 4.5) };
+  if (t === 'fog' || t === 'smog') return { x, y: rr(100, VH - 180), vx: rr(5, 20), vy: 0, a: 0, s: rr(70, 150) };
   return { x, y, vx: rr(100, 200), vy: rr(-10, 25), a: 0, s: rr(6, 22) }
 }
 // ---------- главный шаг боя ----------

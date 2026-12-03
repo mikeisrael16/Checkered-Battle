@@ -59,6 +59,7 @@ function drawFx() {
       case 'fl': ctx.fillStyle = 'rgba(255,220,90,.9)'; ctx.beginPath(); ctx.arc(f.x, f.y, f.r * .45, 0, 2 * P); ctx.fill(); ctx.strokeStyle = AMBER; ctx.lineWidth = 2.6; ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = f.a + i * P / 3; ctx.moveTo(f.x + Math.cos(a) * 3, f.y + Math.sin(a) * 3); ctx.lineTo(f.x + Math.cos(a) * f.r, f.y + Math.sin(a) * f.r) } ctx.stroke(); break;
       case 'fall': { const age = f.max - f.life, u = Math.min(1, age / .28), ang = (f.flip ? 1 : -1) * 1.45 * u * u; ctx.globalAlpha = Math.min(1, f.life / .5); ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(ang); drawFig(ctx, enemyFig(f.ty, f.ph), 0, 0, f.flip, f.sc, f.seed, .9); ctx.restore(); break }
       case 'p': switch (f.t) {
+        case 'ink': ctx.fillStyle = f.col; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 2 * P); ctx.fill(); break;
         case 'blood': ctx.fillStyle = BLOOD; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 2 * P); ctx.fill(); break;
         case 'fire': { const u = 1 - k; ctx.globalAlpha = Math.min(1, k * 1.6); ctx.fillStyle = u < .25 ? '#fff3b0' : u < .5 ? '#fbbf24' : u < .75 ? '#f97316' : '#b91c1c'; ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (.5 + k * .7), 0, 2 * P); ctx.fill(); break }
         case 'smoke': ctx.globalAlpha = k * .55; ctx.fillStyle = 'rgba(90,90,90,.35)'; ctx.strokeStyle = '#555'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (1 + (1 - k) * 1.6), 0, 2 * P); ctx.fill(); ctx.stroke(); break;
@@ -122,6 +123,9 @@ function drawHUD() {
 }
 function slotLayout() { const n = G.squad.length, x0 = 312, w = Math.min(112, (712 - x0) / n); return G.squad.map((k, i) => [x0 + i * w + 2, 1132, x0 + (i + 1) * w - 4, 1232]) }
 function drawBottom() {
+  ctx.save(); ctx.translate(0, DY); UIDY = DY; drawBottomInner(); ctx.restore(); UIDY = 0
+}
+function drawBottomInner() {
   bgStroke(ctx, [[306, 1120], [540, 1118], [714, 1119]], K, 3, 5, 1); bgStroke(ctx, [[306, 1120], [307, 1200], [306, 1276]], K, 3, 6, 1);
   const br = [44, 1138, 296, 1236];
   if (!G.waveRun && G.wave < G.waves.length && G.endT <= 0) { const pulse = 1 + Math.sin(T * 5) * .03; ctx.save(); ctx.translate(170, 1187); ctx.scale(pulse, pulse); ctx.translate(-170, -1187);
@@ -148,7 +152,7 @@ function drawTopInfo() {
   if (h) { fitF(h, 560, 24, FN); const w = ctx.measureText(h).width + 30; ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillRect(330 - w / 2, 106, w, 36); mbox([330 - w / 2, 106, 330 + w / 2, 142], GREY, 1.8, null, 2); ctx.textAlign = 'center'; ctx.fillStyle = K; ctx.fillText(h, 330, 125) }
 }
 function drawBanner() { const b = G.banner; if (!b) return; const k = b.t / b.dur, a = k < .1 ? k / .1 : k > .75 ? (1 - k) / .25 : 1, s = k < .1 ? .6 + 4 * k : 1;
-  ctx.save(); ctx.globalAlpha = Math.max(0, a); ctx.translate(360, 520); ctx.rotate(-.04); ctx.scale(s, s); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.save(); ctx.globalAlpha = Math.max(0, a); ctx.translate(360, VH * .41); ctx.rotate(-.04); ctx.scale(s, s); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   fitF(b.text, 640, 92, TF, '700'); ctx.lineWidth = 12; ctx.strokeStyle = '#fff'; ctx.strokeText(b.text, 0, 0); ctx.fillStyle = b.col; ctx.fillText(b.text, 0, 0);
   const w = Math.min(520, b.text.length * 40); drawStroke(ctx, [[-w / 2, 44], [0, 40], [w / 2, 46]], b.col, 4, b.text.length, 2);
   if (b.sub) { fitF(b.sub, 640, 32, FN); ctx.lineWidth = 7; ctx.strokeStyle = '#fff'; ctx.strokeText(b.sub, 0, 86); ctx.fillStyle = K; ctx.fillText(b.sub, 0, 86) } ctx.restore() }
@@ -158,7 +162,7 @@ function drawIntro() {
   else { roadFill(ctx, Math.min(1, (t - 3.4) / .4)); bgStroke(ctx, G.RL, K, 3.6, 3, .4); bgStroke(ctx, G.RR, K, 3.6, 9, .4) }
   if (t >= 3.8) { const bp = Math.min(1, (t - 3.8) / 1.8) * BASE_FIG.L; const bt = drawBase(bp >= BASE_FIG.L ? undefined : bp); if (bp < BASE_FIG.L) tip = bt }
   if (tip && t < 5.6) drawPen(tip[0], tip[1], true);
-  ctx.save(); ctx.globalAlpha = .6 + .4 * Math.sin(T * 4); text('коснись, чтобы пропустить', 360, 1180, 24, GREY, 'center'); ctx.restore();
+  ctx.save(); ctx.globalAlpha = .6 + .4 * Math.sin(T * 4); text('коснись, чтобы пропустить', 360, VH - 100, 24, GREY, 'center'); ctx.restore();
   title('Уровень ' + G.n + ' · ' + G.lv.name, 360, 140, 60, K, 620, -.03);
   addUI([-1000, -1000, 3000, 3000], endIntro)
 }

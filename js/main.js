@@ -2,17 +2,24 @@
 // ======================================================
 //  Запуск, главный цикл, ввод
 // ======================================================
-function resize() {
-  DPR = Math.min(window.devicePixelRatio || 1, 2.5); W = innerWidth; H = innerHeight; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
-  SC = Math.min(W / LW, H / LH); OX = (W - LW * SC) / 2; OY = (H - LH * SC) / 2; buildPaper(); if (G) buildLevelBG()
+// вид: ширина всегда 720, высота растёт под длинный экран (игра на весь экран)
+let viewKey = '';
+function computeView() {
+  W = innerWidth; H = innerHeight; DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  if (scr === 'battle' && G && G.VH) { VH = G.VH; SC = Math.min(W / LW, H / VH) } else { SC = Math.min(W / LW, H / LH); VH = Math.max(LH, H / SC) }
+  OX = (W - LW * SC) / 2; OY = (H - VH * SC) / 2; DY = VH - LH; MS = VH / LH;
+  const key = [W, H, DPR, VH, scr === 'battle'].join();
+  if (key !== viewKey) { viewKey = key; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); buildPaper(); if (G && scr === 'battle') buildLevelBG() }
 }
+function resize() { viewKey = ''; computeView() }
 addEventListener('resize', resize);
 
 function update(dt) {
-  T += dt; scribbleTick();
-  const inMenu = scr !== 'battle' && scr !== 'load';
-  musicTick(inMenu ? 'menu' : scr === 'battle' && G ? (G.enemies.some(e => e.boss) && G.phase === 'play' ? 'boss' : (G.phase === 'win' || G.phase === 'lose' ? '' : 'battle')) : '');
-  if (scr === 'battle' && G) battleUpdate(dt);
+  computeView(); T += dt; scribbleTick();
+  const inMenu = scr !== 'battle' && scr !== 'load' && scr !== 'trailer';
+  musicTick(scr === 'trailer' ? 'trailer' : inMenu ? 'menu' : scr === 'battle' && G ? (G.enemies.some(e => e.boss) && G.phase === 'play' ? 'boss' : (G.phase === 'win' || G.phase === 'lose' ? '' : 'battle')) : '');
+  if (scr === 'trailer' && TR) updateTrailer(dt);
+  else if (scr === 'battle' && G) battleUpdate(dt);
   else if (scr !== 'menu') { scribble(false); engine(false) }
 }
 function render(dt) {
@@ -25,6 +32,7 @@ function render(dt) {
     case 'loadout': drawLoadout(); break;
     case 'shop': drawShop(); break;
     case 'battle': if (G) battleRender(); break;
+    case 'trailer': if (TR) drawTrailer(); break;
   }
   ctx.setTransform(DPR * SC, 0, 0, DPR * SC, DPR * OX, DPR * OY); drawToast(dt);
 }
@@ -33,9 +41,9 @@ function lp(e) { return [(e.clientX - OX) / SC, (e.clientY - OY) / SC] }
 let dragging = false, pdown = false;
 cv.addEventListener('pointerdown', e => {
   e.preventDefault(); audioInit(); const p = lp(e);
-  for (let i = ui.length - 1; i >= 0; i--) { const u = ui[i]; if (inR(p, u.r)) { if (!(scr === 'battle' && G && G.phase === 'intro')) sfx('click'); u.fn(); return } }
+  for (let i = ui.length - 1; i >= 0; i--) { const u = ui[i]; if (inR(p, u.r)) { if (!(scr === 'battle' && G && G.phase === 'intro') && scr !== 'trailer') sfx('click'); u.fn(); return } }
   if (scr !== 'battle' || !G || G.phase !== 'play') return;
-  if (p[1] > 100 && p[1] < 1118) {
+  if (p[1] > 100 && p[1] < 1118 + DY) {
     if (collectAt(p, 42)) return;
     pdown = true; try { cv.setPointerCapture(e.pointerId) } catch (_) { }
     if (G.sel) { dragging = true; G.ghost = ghostAt(p) }
