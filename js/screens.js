@@ -32,9 +32,27 @@ function drawMenu(dt) {
   bigBtn([150, y, 570, y + 66], 'МАГАЗИН', K, () => { if (SAVE) scr = 'shop'; else showToast('Сначала начни новую игру') }, 42); y += 84;
   smallBtn([150, y, 352, y + 46], (A.music ? '♪ Музыка: вкл' : '♪ Музыка: выкл'), K, () => { A.music = !A.music; writeSettings() }, 22);
   smallBtn([368, y, 570, y + 46], (A.sfx ? '🔊 Звук: вкл' : '🔈 Звук: выкл'), K, () => { A.sfx = !A.sfx; writeSettings(); if (!A.sfx) { scribble(false); engine(false) } }, 22); y += 58;
-  smallBtn([150, y, 352, y + 46], LANG === 'en' ? '🌐 Русский' : '🌐 English', INK, () => { setLang(LANG === 'en' ? 'ru' : 'en') }, 22);
-  smallBtn([368, y, 570, y + 46], '🎬 Трейлер', RED, () => { scribble(false); startTrailer(() => { scr = 'menu'; menuT = 9 }) }, 24);
+  smallBtn([250, y, 470, y + 46], '🎬 Трейлер', RED, () => { scribble(false); startTrailer(() => { scr = 'menu'; menuT = 9 }) }, 24);
+  langSwitch(y + 62);
   ctx.restore(); UIDY = 0
+}
+// переключатель языка с флажками: выбранный язык подсвечен
+function langSwitch(y) {
+  const opts = [['ru', 'Русский', [150, y, 356, y + 54]], ['en', 'English', [364, y, 570, y + 54]]];
+  for (const [code, name, r] of opts) { const on = LANG === code; mbox(r, on ? K : GREY, on ? 4 : 2, on ? '#fff5d1' : 'rgba(255,255,255,.75)', r[0]);
+    ctx.globalAlpha = on ? 1 : .55; drawFlag(code, r[0] + 16, r[1] + 13, 40, 28); text(name, r[0] + 70, (r[1] + r[3]) / 2 + 1, 26, K, 'left', r[2] - r[0] - 80);
+    if (on) text('✓', r[2] - 18, (r[1] + r[3]) / 2, 24, GREEN, 'center'); ctx.globalAlpha = 1;
+    addUI(r, () => { if (!on) { setLang(code); sfx('paper') } }) }
+}
+function drawFlag(code, x, y, w, h) {
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  if (code === 'ru') { ctx.fillStyle = '#fff'; ctx.fillRect(x, y, w, h / 3); ctx.fillStyle = '#1c3faa'; ctx.fillRect(x, y + h / 3, w, h / 3); ctx.fillStyle = '#d52b1e'; ctx.fillRect(x, y + 2 * h / 3, w, h / 3 + 1) }
+  else { ctx.fillStyle = '#012169'; ctx.fillRect(x, y, w, h); ctx.lineCap = 'butt';
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = h * .22; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y + h); ctx.moveTo(x + w, y); ctx.lineTo(x, y + h); ctx.stroke();
+    ctx.strokeStyle = '#c8102e'; ctx.lineWidth = h * .08; ctx.stroke();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = h * .34; ctx.beginPath(); ctx.moveTo(x + w / 2, y); ctx.lineTo(x + w / 2, y + h); ctx.moveTo(x, y + h / 2); ctx.lineTo(x + w, y + h / 2); ctx.stroke();
+    ctx.strokeStyle = '#c8102e'; ctx.lineWidth = h * .2; ctx.stroke() }
+  ctx.restore(); ctx.strokeStyle = K; ctx.lineWidth = 1.6; ctx.strokeRect(x, y, w, h)
 }
 // ---------- выбор сложности ----------
 function afterNewGame() { let seen = false; try { seen = localStorage.getItem('checkered_battle_trailer') === '1' } catch (e) { }

@@ -109,14 +109,38 @@ function ambTick(dt, battle) {
 }
 
 // ---------------- музыка ----------------
-// ---- музыка боя из файлов: обычная и для босса (плавный переход) ----
-const TRACKS = {};
+// ---- музыка боя из файлов: обычная и для босса ----
+// Web Audio: буфер крутится по кругу без пауз (лишняя тишина от MP3 по краям отрезается).
+// Если загрузка через fetch невозможна (открыто как файл) — запасной вариант <audio loop>.
+const TRACKS = {}; let tracksInit = false;
+function trimBuffer(buf) {
+  const d = buf.getChannelData(0), n = d.length; let s = 0, e = n - 1; while (s < n && Math.abs(d[s]) < 1e-4) s++; while (e > s && Math.abs(d[e]) < 1e-4) e--;
+  return [s / buf.sampleRate, (e + 1) / buf.sampleRate]
+}
+function initTracks() {
+  if (tracksInit || !A.ctx) return; tracksInit = true;
+  for (const k of ['battle', 'boss']) {
+    const T0 = TRACKS[k] = { v: 0, src: null, buf: null, el: null, g: A.ctx.createGain() }; T0.g.gain.value = 0; T0.g.connect(A.master);
+    fetch('assets/audio/music_' + k + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer() }).then(ab => new Promise((res, rej) => A.ctx.decodeAudioData(ab, res, rej)))
+      .then(buf => { T0.buf = buf; T0.loop = trimBuffer(buf) })
+      .catch(() => { const el = new Audio('assets/audio/music_' + k + '.mp3'); el.loop = true; el.preload = 'auto'; el.volume = 0; T0.el = el });
+  }
+}
 function trackTick(mode, dt) {
-  if (!TRACKS.battle) for (const k of ['battle', 'boss']) { const a = new Audio('assets/audio/music_' + k + '.mp3'); a.loop = true; a.preload = 'auto'; a.volume = 0; a._v = 0; TRACKS[k] = a }
-  for (const k in TRACKS) { const a = TRACKS[k], on = A.music && mode === k && !document.hidden, tgt = on ? (k === 'boss' ? .6 : .5) : 0;
-    a._v += (tgt - a._v) * Math.min(1, dt * (on ? 1.2 : 2.5)); if (Math.abs(a._v - tgt) < .005) a._v = tgt; try { a.volume = clamp(a._v, 0, 1) } catch (e) { }
-    if (on && a.paused) { if (k === 'boss' && a._v < .02) a.currentTime = 0; const p = a.play(); if (p && p.catch) p.catch(() => { }) }
-    if (!on && a._v <= .005 && !a.paused) a.pause() }
+  if (!A.ctx) return; initTracks();
+  for (const k in TRACKS) {
+    const tk = TRACKS[k], on = A.music && mode === k && !document.hidden, tgt = on ? (k === 'boss' ? .6 : .5) : 0;
+    tk.v += (tgt - tk.v) * Math.min(1, dt * (on ? 1.2 : 2.5)); if (Math.abs(tk.v - tgt) < .004) tk.v = tgt;
+    if (tk.buf) {
+      tk.g.gain.setTargetAtTime(tk.v, A.ctx.currentTime, .03);
+      if (on && !tk.src) { const s = A.ctx.createBufferSource(); s.buffer = tk.buf; s.loop = true; s.loopStart = tk.loop[0]; s.loopEnd = tk.loop[1]; s.connect(tk.g); s.start(0, tk.loop[0]); tk.src = s }
+      if (!on && tk.v <= .004 && tk.src) { try { tk.src.stop() } catch (e) { } tk.src = null }
+    } else if (tk.el) {
+      const a = tk.el; try { a.volume = clamp(tk.v, 0, 1) } catch (e) { }
+      if (on && a.paused) { if (k === 'boss' && tk.v < .02) a.currentTime = 0; const p = a.play(); if (p && p.catch) p.catch(() => { }) }
+      if (!on && tk.v <= .004 && !a.paused) a.pause()
+    }
+  }
 }
 // эпичная музыка трейлера: слои включаются по времени ролика
 const TMEL = [62, 0, 65, 69, 67, 0, 65, 64, 62, 0, 57, 0, 62, 65, 69, 74, 72, 0, 70, 69, 67, 0, 65, 67, 69, 0, 0, 0, 74, 0, 0, 0];
