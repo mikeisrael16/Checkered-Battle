@@ -2,7 +2,7 @@
 // ======================================================
 //  Экраны: загрузка, главное меню, сложность, уровни, отряд, магазин, обучение, итоги
 // ======================================================
-let scr = 'load', loadP = 0, menuT = 0, selLevel = 1, squadSel = [], infoUnit = null, confirmNew = false, toast = null;
+let scr = 'load', loadP = 0, menuT = 0, selLevel = 1, squadSel = [], infoUnit = null, toast = null;
 const paperCv = document.createElement('canvas');
 function buildPaper() { paperCv.width = cv.width; paperCv.height = cv.height; gridPaper(paperCv.getContext('2d')) }
 function bgImage(key, mode) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(paperCv, 0, 0); ctx.setTransform(DPR * SC, 0, 0, DPR * SC, DPR * OX, DPR * OY); if (key) drawPage(ctx, IMGS[key], mode); ctx.textBaseline = 'middle'; ctx.lineCap = 'round'; ctx.lineJoin = 'round' }
@@ -27,8 +27,8 @@ function drawMenu(dt) {
   if (k < 1) { drawPen(x0 + tw * k, 96 + Math.sin(menuT * 40) * 8, true); scribble(true) } else { if (prev < dur) scribble(false); drawStroke(ctx, [[x0, 124], [360, 120], [x0 + tw, 125]], K, 3, 5, 1.5) }
   title('БИТВА В КЛЕТКУ', 360, 205, 96, K, 600, -.03); text('Checkered Battle', 360, 268, 34, RED, 'center');
   let y = 306;
-  if (SAVE) { bigBtn([150, y, 570, y + 72], 'ПРОДОЛЖИТЬ', K, () => { scr = 'levels' }, 48); text(Tx(DIFF[SAVE.diff].name) + Tx(' · уровень ') + SAVE.unlocked + '/10 · ' + SAVE.medals + Tx(' медалей'), 360, y + 86, 21, GREY, 'center', 540); y += 104 }
-  bigBtn([150, y, 570, y + 66], 'НОВАЯ ИГРА', SAVE ? GREY : K, () => { confirmNew = !!SAVE; scr = 'diff' }, 42); y += 80;
+  if (SAVE) { const le = ROOT.lastEra; bigBtn([150, y, 570, y + 72], 'ПРОДОЛЖИТЬ', K, () => { selectEra(le); scr = 'levels' }, 48); text(Tx(DIFF[SAVE.diff].name) + ' · ' + Tx(eraName(le)) + Tx(' · уровень ') + SAVE.eras[le].unlocked + '/10 · ' + SAVE.medals + Tx(' медалей'), 360, y + 86, 21, GREY, 'center', 560); y += 104 }
+  bigBtn([150, y, 570, y + 66], SAVE ? 'СЛОЖНОСТЬ И ЭПОХА' : 'НОВАЯ ИГРА', SAVE ? INK : K, () => { scr = 'diff' }, 40); y += 80;
   bigBtn([150, y, 570, y + 66], 'МАГАЗИН', K, () => { if (SAVE) scr = 'shop'; else showToast('Сначала начни новую игру') }, 42); y += 84;
   smallBtn([150, y, 352, y + 46], (A.music ? '♪ Музыка: вкл' : '♪ Музыка: выкл'), K, () => { A.music = !A.music; writeSettings() }, 22);
   smallBtn([368, y, 570, y + 46], (A.sfx ? '🔊 Звук: вкл' : '🔈 Звук: выкл'), K, () => { A.sfx = !A.sfx; writeSettings(); if (!A.sfx) { scribble(false); engine(false) } }, 22); y += 58;
@@ -56,24 +56,43 @@ function drawFlag(code, x, y, w, h) {
 }
 // ---------- выбор сложности ----------
 function afterNewGame() { let seen = false; try { seen = localStorage.getItem('checkered_battle_trailer') === '1' } catch (e) { }
-  if (!seen) { try { localStorage.setItem('checkered_battle_trailer', '1') } catch (e) { } startTrailer(() => { scr = 'levels' }) } else scr = 'levels' }
+  if (!seen) { try { localStorage.setItem('checkered_battle_trailer', '1') } catch (e) { } startTrailer(() => { scr = 'era' }) } else scr = 'era' }
 function drawDiff() {
   bgImage('menu', 'bottom'); cover(.88); backBtn(() => { scr = 'menu' }, '← Меню');
   withCenter(() => {
-    title('Выбери сложность', 360, 150, 72, K, 600, -.02); text('Выбор нельзя будет изменить в этой игре', 360, 210, 24, RED, 'center', 600);
-    if (confirmNew) text('Внимание: текущий прогресс будет удалён!', 360, 245, 22, RED, 'center', 600);
-    const card = (r, name, col, lines, d) => { mbox(r, col, 4, 'rgba(255,255,255,.95)', r[1]); title(name, 360, r[1] + 50, 54, col, 520); lines.forEach((l, i) => text(l, 360, r[1] + 102 + i * 34, 24, K, 'center', 520));
-      addUI(r, () => { SAVE = newSave(d); writeSave(); sfx('bugle'); afterNewGame() }) };
+    title('Выбери сложность', 360, 150, 72, K, 600, -.02); text('Прогресс на каждой сложности сохраняется отдельно', 360, 212, 23, INK, 'center', 600);
+    const card = (r, name, col, lines, d) => { const p = ROOT && ROOT.profiles[d], cur = SAVE && SAVE.diff === d; mbox(r, col, cur ? 6 : 4, cur ? '#fffbea' : 'rgba(255,255,255,.95)', r[1]); title(name, 360, r[1] + 50, 54, col, 520);
+      if (p) { lines = lines.slice(0, 1); lines.push(Tx('Средневековье ') + eraDone('med', p) + '/10' + (eraOpen('ww2', p) ? Tx(' · 2-я мировая ') + eraDone('ww2', p) + '/10' : '') + ' · 🏅' + p.medals) }
+      lines.forEach((l, i) => text(l, 360, r[1] + 102 + i * 34, 24, p && i === lines.length - 1 ? INK : K, 'center', 520));
+      addUI(r, () => { selectProfile(d); sfx('bugle'); afterNewGame() }) };
     card([80, 270, 640, 480], 'ПРОСТОЙ', GREEN, ['Спокойная оборона для знакомства.', 'Враги слабее, чернил больше.'], 'easy');
     card([80, 500, 640, 710], 'ОГНЕВОЙ РУБЕЖ', AMBER, ['Враги крепче, волны длиннее.', 'Для тех, кто уже освоился.', 'Медалей больше в 1,25 раза.'], 'mid');
     card([80, 730, 640, 980], 'НАСТОЯЩАЯ ВОЙНА', RED, ['Враги почти вдвое крепче и быстрее,', 'боссы ещё сильнее, чернил меньше.', 'Зато медалей в 1,5 раза больше!'], 'war');
-    drawFig(ctx, UF.rifle(1), 140, 470, false, 1.1, 3, .6); drawFig(ctx, UF.mg(1), 600, 700, true, 1, 3, .6); drawFig(ctx, EF.tank(T * 3), 560, 965, true, .7, 5, .8);
+    drawFig(ctx, UF.rifle(1), 140, 470, false, 1.1, 3, .6); drawFig(ctx, UF.mg(1), 600, 700, true, 1, 3, .6); drawFig(ctx, EF.inf(T * 3), 580, 965, true, 1, 5, .8);
   })
+}
+// ---------- выбор эпохи ----------
+function eraRect(i) { const top = 118 + SAFE, h = (VH - top - 96) / 4; return [54, top + i * h, 666, top + (i + 1) * h - 16] }
+function drawEra() {
+  bgImage(null); drawSpiral(ctx); backBtn(() => { scr = 'diff' }, '← Сложность'); medalsPill(668, 52 + SAFE); title('Эпохи', 380, 52 + SAFE, 52, K, 220);
+  text(Tx(DIFF[SAVE.diff].name), 60, VH - 52, 24, SAVE.diff === 'war' ? RED : SAVE.diff === 'mid' ? AMBER : GREEN, 'left', 300);
+  smallBtn([468, VH - 74, 668, VH - 30], '🛒 Магазин', K, () => { scr = 'shop' }, 22);
+  ERA_LIST.forEach((E, i) => {
+    const r = eraRect(i), open = !E.soon && eraOpen(E.id), im = E.img && IMGS[E.img], h = r[3] - r[1], tw = Math.min(250, (h - 16) * .9);
+    mbox(r, open ? K : GREY, open ? 3.5 : 2.5, open ? 'rgba(255,255,255,.95)' : 'rgba(255,255,255,.7)', i * 17 + 3);
+    if (im && im.width) { ctx.save(); ctx.globalAlpha = open ? 1 : .35; const sh = im.height * .5, sw = sh * tw / (h - 16); ctx.drawImage(im, (im.width - sw) / 2, im.height * .22, sw, sh, r[0] + 8, r[1] + 8, tw, h - 16); ctx.restore(); ctx.strokeStyle = K; ctx.lineWidth = 1.5; ctx.strokeRect(r[0] + 8, r[1] + 8, tw, h - 16) }
+    else { ctx.save(); ctx.globalAlpha = .5; text('?', r[0] + 8 + tw / 2, (r[1] + r[3]) / 2, 90, GREY, 'center'); ctx.restore() }
+    const tx = r[0] + tw + 26, cw = r[2] - tx - 12, cy = (r[1] + r[3]) / 2;
+    text((i + 1) + '. ' + Tx(E.name), tx, cy - h * .22, 34, open ? K : GREY, 'left', cw); text(E.sub, tx, cy + 4, 21, GREY, 'left', cw);
+    if (open) { const n = eraDone(E.id); text(Tx('Пройдено: ') + n + '/10', tx, cy + h * .24, 24, n >= 10 ? GREEN : INK, 'left', cw); let st = 0; for (let k = 1; k <= 10; k++) st += SAVE.eras[E.id].stars[k] | 0; star(r[2] - 70, cy + h * .24, 11, st > 0); text(st + '/30', r[2] - 54, cy + h * .24, 20, K, 'left') }
+    else { lockIcon(r[0] + 8 + tw / 2, cy, 1.4); text(E.soon ? 'Скоро!' : 'Пройди 10 уровней Средневековья', tx, cy + h * .24, 20, E.soon ? AMBER : RED, 'left', cw) }
+    addUI(r, () => { if (open) { selectEra(E.id); sfx('paper'); scr = 'levels' } else showToast(E.soon ? 'Эта эпоха появится в обновлении' : 'Сначала пройди Средневековье') });
+  });
 }
 // ---------- выбор уровня ----------
 function levelRect(n) { const c = (n - 1) % 2, r = Math.floor((n - 1) / 2), top = 120 + SAFE, rowH = (VH - top - 80) / 5; return [54 + c * 310, top + r * rowH, 354 + c * 310, top + (r + 1) * rowH - 14] }
 function drawLevels() {
-  bgImage(null); drawSpiral(ctx); backBtn(() => { scr = 'menu' }, '← Меню'); medalsPill(668, 52 + SAFE); title('Уровни', 360, 52 + SAFE, 52, K, 200);
+  bgImage(null); drawSpiral(ctx); backBtn(() => { scr = 'era' }, '← Эпохи'); medalsPill(668, 52 + SAFE); title(Tx(eraName()), 380, 52 + SAFE, 46, K, 260);
   smallBtn([468, VH - 64, 668, VH - 22], '🛒 Магазин', K, () => { scr = 'shop' }, 22); text(Tx(DIFF[SAVE.diff].name), 60, VH - 43, 22, SAVE.diff === 'war' ? RED : SAVE.diff === 'mid' ? AMBER : GREEN, 'left', 390);
   for (let n = 1; n <= 10; n++) {
     const r = levelRect(n), L = LEVELS[n], open = n <= SAVE.unlocked, im = IMGS[L.img]; const tw = r[2] - r[0] - 16, th = Math.max(50, r[3] - r[1] - 88);
@@ -132,7 +151,7 @@ function drawShop() {
   bgImage('shop', 'top'); backBtn(() => { scr = SAVE ? 'levels' : 'menu' }); medalsPill(668, 52 + SAFE);
   title('Магазин', 360, 520, 60, K, 400, -.02); text('Медали дают за победы и звёзды', 360, 566, 22, GREY, 'center');
   const rowH = clamp((VH - 600 - 40) / SHOP.length, 84, 110);
-  SHOP.forEach((it, i) => { const y = 594 + i * rowH, r = [52, y, 668, y + rowH - 8], lv = shopLv(it.id), locked = it.from && SAVE.unlocked < it.from, my = y + (rowH - 8) / 2;
+  SHOP.forEach((it, i) => { const y = 594 + i * rowH, r = [52, y, 668, y + rowH - 8], lv = shopLv(it.id), locked = it.from && maxUnlocked() < it.from, my = y + (rowH - 8) / 2;
     ctx.globalAlpha = locked ? .5 : 1; mbox(r, K, 2.5, 'rgba(255,255,255,.93)', i * 13 + 2); text(Tx(it.name), 66, my - 14, 25, K, 'left', 310); text(Tx(it.desc), 66, my + 16, 19, GREY, 'left', 320);
     for (let j = 0; j < it.max; j++) { ctx.strokeStyle = K; ctx.lineWidth = 2; ctx.strokeRect(390 + j * 18, my - 24, 12, 12); if (j < lv) { ctx.fillStyle = GREEN; ctx.fillRect(392 + j * 18, my - 22, 8, 8) } }
     const br = [506, my - 26, 656, my + 26];
@@ -148,12 +167,12 @@ function drawTutorial() {
   if (f === 'drop') { dropIcon(320, 470, 3); dropIcon(400, 490, 2.2) }
   else if (f === 'base') { ctx.save(); ctx.translate(360, 530); ctx.scale(.7, .7); ctx.translate(-615, -1108); BASE_FIG.forEach((s, k) => drawStroke(ctx, s.p, s.c, s.w, k * 3.3, 1)); ctx.restore() }
   else if (f === 'weather') { text('🌪 ☔ 🌫 ❄ 🌙', 360, 470, 54, K, 'center') }
-  else if (f && f.startsWith('boss:')) { const b = f.slice(5); drawFig(ctx, EF[b](T * 3), 360, b === 'bomber' || b === 'zeppelin' ? 520 : 530, false, b === 'colossus' ? .9 : 1.1, 4, .8) }
+  else if (f && f.startsWith('boss:')) { const b = f.slice(5); drawFig(ctx, EF[b](T * 3), 360, BOSSES[b].air ? 520 : 545, false, b === 'colossus' ? .9 : ['m_tower', 'm_king', 'm_giant'].includes(b) ? .75 : 1.1, 4, .8) }
   else if (f) { const k = f.replace(/\d$/, ''), lv = +(f.match(/\d$/) || [1])[0]; drawFig(ctx, unitFig(k, lv), 360, 540, false, 1.8, 2, .6) }
   let y = 600; for (const l of pg.l) y = wrapText(l, 360, y, 520, 27, K, 36, 'center') + 8;
   for (let i = 0; i < G.tutPages.length; i++) { ctx.fillStyle = i === G.tutI ? INK : '#ccc'; ctx.beginPath(); ctx.arc(360 + (i - (G.tutPages.length - 1) / 2) * 24, 880, 6, 0, 2 * P); ctx.fill() }
   const last = G.tutI >= G.tutPages.length - 1;
-  bigBtn([220, 900, 500, 964], last ? 'ПОНЯТНО!' : 'ДАЛЬШЕ ▶', INK, () => { sfx('paper'); if (last) { SAVE.seen['t' + G.n] = 1; writeSave(); G.phase = 'intro'; G.introT = 0 } else G.tutI++ }, 40) });
+  bigBtn([220, 900, 500, 964], last ? 'ПОНЯТНО!' : 'ДАЛЬШЕ ▶', INK, () => { sfx('paper'); if (last) { SAVE.seen[tutKey(G.n)] = 1; writeSave(); G.phase = 'intro'; G.introT = 0 } else G.tutI++ }, 40) });
 }
 // ---------- пауза и итоги ----------
 function drawPause() {
@@ -163,23 +182,24 @@ function drawPause() {
   bigBtn([170, 640, 550, 720], Tx('Звуки: ') + Tx(A.sfx ? 'вкл' : 'выкл'), K, () => { A.sfx = !A.sfx; writeSettings(); if (!A.sfx) { scribble(false); engine(false) } }, 36);
   bigBtn([170, 735, 550, 815], 'Заново', RED, () => restartLevel(), 40);
   bigBtn([170, 830, 550, 910], 'Выйти к уровням', K, () => { ambStop(); scr = 'levels'; G = null }, 36);
-  text(Tx(DIFF[SAVE.diff].name) + Tx(' · уровень ') + G.n, 360, 950, 22, GREY, 'center') });
+  text(Tx(DIFF[SAVE.diff].name) + ' · ' + Tx(eraName()) + Tx(' · уровень ') + G.n, 360, 950, 22, GREY, 'center', 480) });
 }
 function restartLevel() { const n = G.n, sq = G.squad; ambStop(); startLevel(n, sq); if (G.phase === 'intro') { G.phase = 'play'; G.introT = 99 } }
 function drawWin() {
   ui = []; cover(); withCenter(() => { const r = G.result; mbox([70, 300, 650, 1010], GREEN, 4, '#fff', 5);
-  title(G.n === 10 ? 'ПОБЕДА В ВОЙНЕ!' : 'ПОБЕДА!', 360, 375, 86, GREEN, 520, -.03);
+  title(G.n === 10 ? (ERA === 'med' ? 'ЭПОХА ПРОЙДЕНА!' : 'ПОБЕДА В ВОЙНЕ!') : 'ПОБЕДА!', 360, 375, 86, GREEN, 520, -.03);
   for (let i = 0; i < 3; i++) star(250 + i * 110, 490, 40, i < r.stars);
-  text(Tx('База устояла! HP ') + G.hp + '/' + G.maxHp, 360, 575, 30, K, 'center');
+  text(Tx(ERA === 'med' ? 'Замок устоял! HP ' : 'База устояла! HP ') + G.hp + '/' + G.maxHp, 360, 575, 30, K, 'center');
   medalIcon(290, 630, 1.4); text('+' + r.medals + (r.first ? Tx(' (первая победа!)') : ''), 320, 632, 30, K, 'left', 300);
-  if (G.n < 10) text(Tx('Открыт уровень ') + (G.n + 1) + ': ' + Tx(LEVELS[G.n + 1].name), 360, 685, 24, INK, 'center', 520); else text('Все 10 уровней пройдены. Ты — настоящий командир!', 360, 685, 22, INK, 'center', 520);
+  if (G.n < 10) text(Tx('Открыт уровень ') + (G.n + 1) + ': ' + Tx(LEVELS[G.n + 1].name), 360, 685, 24, INK, 'center', 520); else if (r.newEra) text('Открыта новая эпоха: Вторая мировая!', 360, 685, 26, RED, 'center', 540); else text('Все 10 уровней пройдены. Ты — настоящий командир!', 360, 685, 22, INK, 'center', 520);
+  if (G.n === 10 && ERA === 'med') bigBtn([170, 725, 550, 805], r.newEra ? 'НОВАЯ ЭПОХА ▶' : 'К ЭПОХАМ', r.newEra ? RED : GREEN, () => { ambStop(); G = null; scr = 'era' }, 40);
   if (G.n < 10) bigBtn([170, 725, 550, 805], 'ДАЛЬШЕ ▶', GREEN, () => { ambStop(); const n = G.n + 1; G = null; openLevel(n) }, 46);
-  bigBtn([170, G.n < 10 ? 820 : 740, 550, G.n < 10 ? 892 : 812], 'К УРОВНЯМ', K, () => { ambStop(); G = null; scr = 'levels' }, 38);
-  bigBtn([170, G.n < 10 ? 907 : 827, 550, G.n < 10 ? 979 : 899], 'ЕЩЁ РАЗ', K, () => restartLevel(), 38) });
+  const ny = G.n < 10 || ERA === 'med'; bigBtn([170, ny ? 820 : 740, 550, ny ? 892 : 812], 'К УРОВНЯМ', K, () => { ambStop(); G = null; scr = 'levels' }, 38);
+  bigBtn([170, ny ? 907 : 827, 550, ny ? 979 : 899], 'ЕЩЁ РАЗ', K, () => restartLevel(), 38) });
 }
 function drawLose() {
   ui = []; cover(); withCenter(() => { mbox([80, 360, 640, 920], RED, 4, '#fff', 5); title('ПОРАЖЕНИЕ', 360, 440, 86, RED, 500, -.03);
-  text(G.loseWhy || 'База пала…', 360, 540, 30, K, 'center', 520); text('Попробуй других бойцов или прокачку в магазине', 360, 590, 22, GREY, 'center', 500);
+  text(G.loseWhy || (ERA === 'med' ? 'Замок пал…' : 'База пала…'), 360, 540, 30, K, 'center', 520); text('Попробуй других бойцов или прокачку в магазине', 360, 590, 22, GREY, 'center', 500);
   bigBtn([170, 650, 550, 730], 'ЗАНОВО', RED, () => restartLevel(), 46);
   bigBtn([170, 750, 550, 822], 'К УРОВНЯМ', K, () => { ambStop(); G = null; scr = 'levels' }, 38);
   bigBtn([170, 837, 550, 900], 'МАГАЗИН', K, () => { ambStop(); G = null; scr = 'shop' }, 34) });

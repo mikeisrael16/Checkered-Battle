@@ -33,6 +33,7 @@ function render(dt) {
     case 'load': drawLoad(); break;
     case 'menu': drawMenu(dt); break;
     case 'diff': drawDiff(); break;
+    case 'era': drawEra(); break;
     case 'levels': drawLevels(); break;
     case 'loadout': drawLoadout(); break;
     case 'shop': drawShop(); break;
@@ -64,9 +65,9 @@ function tryFS() { try { const el = document.documentElement, f = el.requestFull
 cv.addEventListener('pointerup', () => { if (!document.fullscreenElement && matchMedia('(pointer:coarse)').matches) tryFS() }, { once: true });
 
 // ---------- старт ----------
-readSettings(); SAVE = loadSave(); resize();
+readSettings(); ROOT = loadSave(); if (ROOT) { SAVE = ROOT.profiles[ROOT.last]; setEra(ROOT.lastEra); writeSave() } else setEra('med'); resize();
 const IMG_LIST = [['menu', 'assets/img/ui/menu.jpg'], ['shop', 'assets/img/ui/shop.jpg'], ['loadout', 'assets/img/ui/loadout.jpg']];
-for (let n = 1; n <= 10; n++) if (n !== 3) IMG_LIST.push(['level' + n, 'assets/img/levels/level' + n + '.jpg']);
+for (let n = 1; n <= 10; n++) { if (n !== 3) IMG_LIST.push(['level' + n, 'assets/img/levels/level' + n + '.jpg']); IMG_LIST.push(['med' + n, 'assets/img/med/level' + n + '.jpg']) }
 loadImages(IMG_LIST, p => { loadP = p }, () => { setTimeout(() => { scr = 'menu'; menuT = 0 }, 300) });
 let last = performance.now();
 function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; try { update(dt); render(dt) } catch (err) { console.error(err) } requestAnimationFrame(frame) }

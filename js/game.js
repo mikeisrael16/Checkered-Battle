@@ -72,7 +72,7 @@ function startLevel(n, squad) {
   G.hp = G.maxHp; G.inkShown = G.ink; G.base = base; G.baseC = [base.x, base.y - 70 * base.s]; G.VH = VH; G.M = m;
   if (WEATHER[G.weather] && WEATHER[G.weather].cosmetic) G.w = 1;
   scr = 'battle'; viewKey = ''; computeView();
-  if (TUTORIALS[n] && !SAVE.seen['t' + n]) { G.phase = 'tut'; G.tutPages = TUTORIALS[n]; G.tutI = 0 }
+  if (TUTORIALS[n] && !SAVE.seen[tutKey(n)]) { G.phase = 'tut'; G.tutPages = TUTORIALS[n]; G.tutI = 0 }
   scr = 'battle'; ambBoomT = 4;
 }
 function endIntro() { G.phase = 'play'; G.introT = 99; scribble(false); showBanner(Tx('УРОВЕНЬ ') + G.n, K, Tx(G.lv.name), 2.2); sfx('bugle') }
@@ -87,11 +87,11 @@ function spawn(ty, atD, boss) {
   const d = enemyDef(ty), dc = diffCfg(), lvMul = 1 + .13 * (G.n - 1), hp = boss ? d.hp * dc.boss : d.hp * lvMul * dc.hp;
   const e = { ty, hp, max: hp, sp: d.sp * (.95 + Math.random() * .1) * dc.sp, arm: d.arm + (boss ? 0 : Math.floor((G.n - 1) / 4)) + (dc.arm && G.n >= 3 ? dc.arm : 0), ink: Math.round(d.ink * dc.reward), dmg: d.dmg || 1, hy: d.hy, sc: d.sc, boss: !!boss, air: !!d.air, veh: !!d.veh,
     d: atD || 0, x: 0, y: 0, ph: Math.random() * 6, flip: false, seed: Math.random() * 100, cool: rr(1.5, 3), cool2: 4, burn: 0, burnT: 0, drop: 0, summoned: false };
-  if (e.air) { e.A = [-110, 260 * G.M + rr(-40, 40)]; e.B = [G.baseC[0], G.baseC[1] - 30]; e.LA = Math.hypot(e.B[0] - e.A[0], e.B[1] - e.A[1]); e.x = e.A[0]; e.y = e.A[1]; e.flip = e.B[0] < e.A[0]; sfx('plane') }
+  if (e.air) { e.A = [-110, 260 * G.M + rr(-40, 40)]; e.B = [G.baseC[0], G.baseC[1] - 30]; e.LA = Math.hypot(e.B[0] - e.A[0], e.B[1] - e.A[1]); e.x = e.A[0]; e.y = e.A[1]; e.flip = e.B[0] < e.A[0]; sfx(ERA === 'med' && !d.veh ? 'roar' : 'plane') }
   else { const p = pathAt(e.d); e.x = p[0]; e.y = p[1] }
   if (d.para || (atD && !boss && ty === 'para')) { e.drop = 1.6 }
   G.enemies.push(e);
-  if (boss) { showBanner(Tx(BOSSES[ty].name).toUpperCase() + '!', RED, 'Не дай доехать до базы!', 2.6); sfx('alarm') }
+  if (boss) { showBanner(Tx(BOSSES[ty].name).toUpperCase() + '!', RED, ERA === 'med' ? 'Не подпускай к замку!' : 'Не дай доехать до базы!', 2.6); sfx('alarm') }
   return e
 }
 function enemyProg(e) { return e.air ? e.d / e.LA : e.d / G.PL }
@@ -129,7 +129,7 @@ function explosion(x, y, big, noScorch) {
 }
 function stunAt(x, y, r, dur) { for (const t of G.towers) if (!t.building && Math.hypot(t.x - x, t.y - 15 - y) < r) t.stun = Math.max(t.stun, dur) }
 function enemyShell(e, t, stun, range) {
-  const gx = e.x + (e.flip ? -60 : 60) * e.sc, gy = e.y - 40 * e.sc; G.fx.push({ k: 'fl', x: gx, y: gy, a: 0, r: 22, life: .12, max: .12 }); smokeBurst(gx, gy, 3, 6); sfx('cannon');
+  const gx = e.x + (e.flip ? -60 : 60) * e.sc, gy = e.y - 40 * e.sc; if (ERA === 'med') sfx(e.ty === 'm_king' ? 'roar' : 'catapult'); else { G.fx.push({ k: 'fl', x: gx, y: gy, a: 0, r: 22, life: .12, max: .12 }); smokeBurst(gx, gy, 3, 6); sfx('cannon') }
   G.fx.push({ k: 'shell2', x0: gx, y0: gy, x1: t.x + rr(-10, 10), y1: t.y - 10, t: 0, dur: .3, stun })
 }
 function nearestTower(x, y, r) { let b = null, bd = r * r; for (const t of G.towers) { if (t.building) continue; const d = (t.x - x) ** 2 + (t.y - y) ** 2; if (d < bd) { bd = d; b = t } } return b }
@@ -154,7 +154,7 @@ function collectAt(p, r) { let got = false; for (const f of G.fx) if (f.k === 'g
   for (let i = 0; i < 6; i++) part({ t: 'inkspark', x: f.x, y: f.y, vx: rr(-120, 120), vy: rr(-150, 20), g: 300, r: rr(2, 3.5), life: .4 }); sfx('pickup') } return got }
 function kill(e) {
   e.dead = true; const def = enemyDef(e.ty);
-  if (e.veh || e.boss) {
+  if (e.veh || (e.boss && ERA !== 'med')) {
     sfx(e.boss ? 'bigboom' : 'expl'); explosion(e.x, e.y - 20 * e.sc, e.boss);
     if (e.boss) { txt(e.x, e.y - 120, 'БАБАХ!', RED, 90, 1.6); engine(false) }
     if (!e.air) G.ground.push({ k: 'wreck', ty: e.ty, x: e.x, y: e.y, flip: e.flip, ph: e.ph, sc: e.sc, life: e.boss ? 11 : 6, max: e.boss ? 11 : 6, ft: 0 });
@@ -163,6 +163,7 @@ function kill(e) {
   } else {
     G.fx.push({ k: 'fall', ty: e.ty, ph: e.ph, x: e.x, y: e.y, flip: e.flip, seed: e.seed, sc: e.sc, life: 1.4, max: 1.4 });
     blood(e.x, e.y - e.hy * e.sc, 12, e.y); stain(e.x + (e.flip ? 14 : -14), e.y + 2, 9 * e.sc); sfx('die'); sfx('splat');
+    if (e.boss) { for (let i = 0; i < 4; i++) blood(e.x + rr(-30, 30), e.y - rr(20, 80) * e.sc, 14, e.y); stain(e.x, e.y + 4, 26); txt(e.x, e.y - 120, 'ПОВЕРЖЕН!', RED, 80, 1.6); sfx('bigboom'); engine(false) }
   }
   dropInk(e);
 }
@@ -173,15 +174,16 @@ function towerFire(t, e, st) {
   if (u.lob) { const dur = u.r > 1000 ? 1.3 : u.r > 300 ? .95 : .55; G.fx.push({ k: 'lob', x0: mx, y0: my, x1: e.air ? e.x : e.x, y1: e.air ? e.y : e.y - 6, t: 0, dur, st, u, tw: t, big: u.aoe > 80 }); G.fx.push({ k: 'fl', x: mx, y: my, a: Math.random() * P, r: 10, life: .06, max: .06 }); return }
   if (u.flame) { for (let i = 0; i < 6; i++) part({ t: 'fire', x: mx, y: my, vx: (ex - mx) * rr(1.6, 2.4), vy: (ey - my) * rr(1.6, 2.4) - 10, g: -30, r: rr(4, 8), life: rr(.3, .5) });
     for (const o of G.enemies) { if (o.dead || o.air) continue; const q = enemyPos(o); if (Math.hypot(q[0] - p[0], q[1] - p[1]) < st.aoe + 10) { hurt(o, st.d, u, t); o.burn = Math.max(o.burn, st.burn * (t.dmgMul || 1)); o.burnT = 2 } } return }
-  G.fx.push({ k: 'tr', x0: mx, y0: my, x1: ex, y1: ey, w: u.snd === 'sniper' || u.snd === 'cannon' ? 2.6 : u.snd === 'mg' || u.snd === 'smg' ? 1.5 : 2, life: .09, max: .09, col: u.snd === 'rocket' ? GREY : K });
-  G.fx.push({ k: 'fl', x: mx, y: my, a: Math.random() * P, r: u.snd === 'cannon' ? 18 : u.snd === 'sniper' ? 14 : 9, life: .06, max: .06 });
-  if (u.snd !== 'mg' && u.snd !== 'smg' && u.snd !== 'hmg' && u.snd !== 'aa') part({ t: 'shell', x: mx - (t.flip ? -12 : 12), y: my, vx: (t.flip ? 1 : -1) * rr(20, 60), vy: rr(-120, -60), g: 500, r: 2, life: .5, floor: t.y });
+  if (u.proj) { const dist = Math.hypot(ex - mx, ey - my); G.fx.push({ k: 'arw', kind: u.proj, x0: mx, y0: my, x1: ex, y1: ey, t: 0, dur: clamp(dist / 1300, .05, .3) }); if (u.proj === 'ball') { G.fx.push({ k: 'fl', x: mx, y: my, a: Math.random() * P, r: 16, life: .06, max: .06 }); smokeBurst(mx, my, 2, 5) } }
+  else { G.fx.push({ k: 'tr', x0: mx, y0: my, x1: ex, y1: ey, w: u.snd === 'sniper' || u.snd === 'cannon' ? 2.6 : u.snd === 'mg' || u.snd === 'smg' ? 1.5 : 2, life: .09, max: .09, col: u.snd === 'rocket' ? GREY : K });
+  G.fx.push({ k: 'fl', x: mx, y: my, a: Math.random() * P, r: u.snd === 'cannon' ? 18 : u.snd === 'sniper' ? 14 : 9, life: .06, max: .06 }) }
+  if (!u.proj && u.snd !== 'mg' && u.snd !== 'smg' && u.snd !== 'hmg' && u.snd !== 'aa') part({ t: 'shell', x: mx - (t.flip ? -12 : 12), y: my, vx: (t.flip ? 1 : -1) * rr(20, 60), vy: rr(-120, -60), g: 500, r: 2, life: .5, floor: t.y });
   if (u.aoe) { explosion(ex, ey, false, e.air); aoeHit(ex, ey, st.aoe, st.d, u, t, !e.air) }
   else hurt(e, st.d, u, t);
   if (u.pierce) { let best = null, bd = 1e9; for (const o of G.enemies) { if (o === e || o.dead) continue; const q = enemyPos(o), d = Math.hypot(q[0] - ex, q[1] - ey); if (d < 120 && d < bd) { bd = d; best = o } } if (best) { const q = enemyPos(best); G.fx.push({ k: 'tr', x0: ex, y0: ey, x1: q[0], y1: q[1], w: 2, life: .09, max: .09, col: K }); hurt(best, st.d, u, t) } }
   if (!e.veh && !e.air && !u.aoe && (u.snd !== 'mg' && u.snd !== 'smg' || Math.random() < .4)) blood(ex, ey, u.snd === 'sniper' ? 8 : 3, e.y);
   if (e.veh) for (let i = 0; i < 3; i++) part({ t: 'spark', x: ex, y: ey, vx: rr(-160, 160), vy: rr(-160, 60), g: 300, r: 2, life: .25 });
-  if (u.snd === 'sniper' && Math.random() < .4) txt(mx + (t.flip ? -20 : 20), my - 26, 'БАХ!', RED, 30, .5);
+  if (u.snd === 'sniper' && !u.proj && Math.random() < .4) txt(mx + (t.flip ? -20 : 20), my - 26, 'БАХ!', RED, 30, .5);
 }
 // ---------- погода ----------
 function weatherMod(key) { const w = WEATHER[G.weather]; if (!w || w.cosmetic || !w[key]) return 1; return 1 - (1 - w[key]) * G.w }
@@ -241,18 +243,18 @@ function battleUpdate(rdt) {
       const p = pathAt(e.d), p2 = pathAt(e.d + 10); if (p2[0] < p[0] - .5) e.flip = true; else if (p2[0] > p[0] + .5) e.flip = false; e.x = p[0]; e.y = p[1];
     }
     // мины
-    if (!e.air) for (const m of g.mines) if (!m.boom && Math.hypot(m.x - e.x, m.y - e.y) < 20) { m.boom = 1; explosion(m.x, m.y, false); sfx('expl'); aoeHit(m.x, m.y - 15, m.aoe, m.dmg, { ap: 1 }, m.own) }
+    if (!e.air) for (const m of g.mines) if (!m.boom && Math.hypot(m.x - e.x, m.y - e.y) < 20) { m.boom = 1; if (ERA === 'med') { sfx('trap'); txt(m.x, m.y - 40, 'КЛАЦ!', K, 30, .6); for (let i = 0; i < 6; i++) part({ t: 'debris', x: m.x, y: m.y, vx: rr(-120, 120), vy: rr(-200, -60), g: 500, r: rr(3, 6), a: rr(0, 6), life: .6 }) } else { explosion(m.x, m.y, false); sfx('expl') } aoeHit(m.x, m.y - 15, m.aoe, m.dmg, { ap: 1 }, m.own) }
     // способности
     e.cool -= dt;
     if (def.flamer && e.cool <= 0) { const t = nearestTower(e.x, e.y, 95); if (t) { e.cool = 3; t.stun = Math.max(t.stun, 1.2); sfx('flame'); flameJet(e, t) } else e.cool = .5 }
     if (def.healer && e.cool <= 0) { e.cool = 1; let any = false; for (const o of g.enemies) if (o !== e && !o.dead && !o.air && Math.hypot(o.x - e.x, o.y - e.y) < 90 && o.hp < o.max) { o.hp = Math.min(o.max, o.hp + 12); any = true; part({ t: 'heal', x: o.x, y: o.y - 40, vx: 0, vy: -40, g: 0, r: 5, life: .6 }) } }
     if (def.sapper && e.cool <= 0) { const t = nearestTower(e.x, e.y, 85); if (t) { e.cool = 5; G.fx.push({ k: 'dyn', x0: e.x, y0: e.y - 30, x1: t.x, y1: t.y - 10, t: 0, dur: .6, tw: t }) } else e.cool = .5 }
-    if (def.shooter && e.cool <= 0) { const t = nearestTower(e.x, e.y, 230); if (t) { e.cool = 4; G.fx.push({ k: 'tr', x0: e.x, y0: e.y - 30, x1: t.x, y1: t.y - 25, w: 2, life: .12, max: .12, col: EN }); t.stun = Math.max(t.stun, 1.6); sfx('sniper') } else e.cool = .5 }
+    if (def.shooter && e.cool <= 0) { const t = nearestTower(e.x, e.y, 230); if (t) { e.cool = 4; G.fx.push({ k: 'tr', x0: e.x, y0: e.y - 30, x1: t.x, y1: t.y - 25, w: 2, life: .12, max: .12, col: EN }); t.stun = Math.max(t.stun, 1.6); sfx(ERA === 'med' ? 'xbow' : 'sniper') } else e.cool = .5 }
     if (def.gunner && e.cool <= 0) { const t = nearestTower(e.x, e.y, e.boss ? 270 : 200); if (t) { e.cool = e.boss ? 3.2 : 4.2; enemyShell(e, t, e.boss ? 1.9 : 1.3) } else e.cool = .5 }
     if (def.artillery && e.cool <= 0) { const t = nearestTower(e.x, e.y, 400); if (t) { e.cool = 2.4; enemyShell(e, t, 2.1) } else e.cool = .6 }
     if (def.burner && e.cool <= 0) { e.cool = 3; let any = false; for (const t of g.towers) if (!t.building && Math.hypot(t.x - e.x, t.y - e.y) < 120) { t.stun = Math.max(t.stun, 1.8); flameJet(e, t); any = true } if (any) sfx('flame') }
     if (def.bomber && e.cool <= 0) { const t = nearestTower(e.x, e.y + 40, 120); if (t) { e.cool = 1.3; G.fx.push({ k: 'bomb', x: e.x, y: e.y, y1: t.y - 5, vx: (e.B[0] - e.A[0]) / e.LA * e.sp * .6, t: 0 }); sfx('whistle') } else e.cool = .4 }
-    if (def.dropper && e.cool <= 0) { e.cool = 5; const [, d] = distPath(e.x, e.y + 100); const n = spawn('para', clamp(d, 40, g.PL - 120)); n.drop = 1.6 }
+    if (def.dropper && e.cool <= 0) { e.cool = 5; const [, d] = distPath(e.x, e.y + 100); const n = spawn('para', clamp(d, 40, g.PL - 120)); n.drop = 1.6; n.fromAir = 1 }
     if (def.aura) { for (const o of g.enemies) if (o !== e && !o.dead && Math.hypot(o.x - e.x, o.y - e.y) < 130) { o.aura = true; o.hp = Math.min(o.max, o.hp + 5 * dt) } if (e.cool <= 0) { e.cool = 6; for (let i = 0; i < 2; i++) spawn('inf', Math.max(0, e.d - 30 - i * 15)) } }
     if (def.summoner) { if (!e.summoned && e.hp < e.max * .5) { e.summoned = true; spawn('lighttank', Math.max(0, e.d - 60)); spawn('lighttank', Math.max(0, e.d - 140)); showBanner('ПОДКРЕПЛЕНИЕ!', RED, null, 1.6) } e.cool2 -= dt; if (e.cool2 <= 0) { e.cool2 = 8; for (let i = 0; i < 3; i++) spawn('inf', Math.max(0, e.d - 40 - i * 15)) } }
   }
@@ -261,7 +263,8 @@ function battleUpdate(rdt) {
   for (const t of g.towers) {
     if (t.building || t.stun > 0) continue; const u = UNITS[t.k], st = unitStats(t.k, t.lv); t.cool -= dt * rateM * t.rateMul; if (t.cool > 0) continue;
     if (u.support === 'medic') { t.cool = st.rt; if (g.hp < g.maxHp) { g.hp++; txt(g.baseC[0], g.baseC[1] - 60, '+1 HP', GREEN, 28); sfx('heal') } for (const o of g.towers) if (Math.hypot(o.x - t.x, o.y - t.y) < st.r && o.stun > 0) { o.stun = 0; part({ t: 'heal', x: o.x, y: o.y - 50, vx: 0, vy: -40, g: 0, r: 6, life: .7 }) } continue }
-    if (u.support === 'supply') { t.cool = st.rt; const a = 4 + 2 * t.lv; G.fx.push({ k: 'drop', x0: t.x, y0: t.y - 40, t: 0, dur: .7, amt: a }); continue }
+    if (u.support === 'supply') { t.cool = st.rt; const a = 4 + 2 * t.lv, side = Math.random() < .5 ? -1 : 1, tx = clamp(t.x + side * rr(34, 58), 40, 690), ty = clamp(t.y + rr(-14, 22), 130, VH - 180);
+      G.fx.push({ k: 'gdrop', x0: t.x + side * 14, y0: t.y - 30, x: tx, y: ty, t: 0, fall: .45, life: 12 + 2 * shopLv('hands'), amt: a, landed: false }); sfx('drop'); continue }
     if (u.support === 'miner') { t.cool = st.rt; const mine = g.mines.filter(m => m.own === t && !m.boom); if (mine.length < 2 + t.lv) { for (let tries = 0; tries < 8; tries++) { const d = rr(0, g.PL); const p = pathAt(d); if (Math.hypot(p[0] - t.x, p[1] - t.y) < st.r) { g.mines.push({ x: p[0] + rr(-10, 10), y: p[1] + rr(-8, 8), d, dmg: st.d * (t.dmgMul || 1), aoe: st.aoe, own: t }); sfx('click'); break } } } continue }
     if (u.support) { t.cool = 1; continue }
     const R = st.r * rngM, minR = st.min || 0; let best = null, bp = -1;
@@ -272,7 +275,7 @@ function battleUpdate(rdt) {
   const bg = shopLv('bgun'); if (bg) { g.bgunCool -= dt; if (g.bgunCool <= 0) { const R = 150 + 25 * bg; let best = null, bd = R; for (const e of g.enemies) { if (e.dead || e.drop > 0) continue; const p = enemyPos(e), d = Math.hypot(p[0] - g.baseC[0], p[1] - (g.baseC[1] - 40)); if (d < bd) { bd = d; best = e } }
     if (best) { g.bgunCool = .28 - .04 * bg; const p = enemyPos(best), gx = g.baseC[0] + 20, gy = g.baseC[1] - 55 * g.base.s; G.fx.push({ k: 'tr', x0: gx, y0: gy, x1: p[0], y1: p[1], w: 1.5, life: .06, max: .06, col: K }); G.fx.push({ k: 'fl', x: gx, y: gy, a: 0, r: 8, life: .05, max: .05 }); hurt(best, 6 + 6 * bg, { air: 1 }); sfx('mg') } else g.bgunCool = .2 } }
   g.enemies = g.enemies.filter(e => !e.dead); g.mines = g.mines.filter(m => !m.boom);
-  const boss = g.enemies.find(e => e.boss); engine(!!boss, boss && boss.air ? 'air' : 'ground');
+  const boss = g.enemies.find(e => e.boss); engine(!!boss && (ERA !== 'med' || (boss.veh && !boss.air)), boss && boss.air ? 'air' : 'ground');
   stepFx(dt);
   if (g.waveRun && !g.queue.length && !g.enemies.length) { g.waveRun = false; g.spd = 1;
     if (g.wave >= g.waves.length) g.endT = 1.8; else { g.ink += 30; g.inkBump = 1; showBanner('ВОЛНА ПРОЙДЕНА!', GREEN, '+30 чернил', 2.2); sfx('clear') } }
@@ -281,8 +284,8 @@ function battleUpdate(rdt) {
 }
 function reachBase(e) {
   e.dead = true; G.baseShake = .5;
-  if (e.boss) { G.hp = 0; G.loseWhy = Tx(enemyDef(e.ty).name) + Tx(' прорвался на базу!'); explosion(G.baseC[0], G.baseC[1], true); sfx('bigboom'); engine(false) }
-  else { G.hp = Math.max(0, G.hp - e.dmg); sfx('castle'); txt(G.baseC[0], G.baseC[1] - 90, '-' + e.dmg + ' HP', RED, 36); if (G.hp <= 0) G.loseWhy = 'Враги захватили базу…' }
+  if (e.boss) { G.hp = 0; G.loseWhy = Tx(enemyDef(e.ty).name) + Tx(ERA === 'med' ? ' ворвался в замок!' : ' прорвался на базу!'); explosion(G.baseC[0], G.baseC[1], true); sfx('bigboom'); engine(false) }
+  else { G.hp = Math.max(0, G.hp - e.dmg); sfx('castle'); txt(G.baseC[0], G.baseC[1] - 90, '-' + e.dmg + ' HP', RED, 36); if (G.hp <= 0) G.loseWhy = ERA === 'med' ? 'Враги захватили замок…' : 'Враги захватили базу…' }
 }
 function flameJet(e, t) { const fx0 = e.x + (e.flip ? -30 : 30) * e.sc, fy0 = e.y - 27 * e.sc, dx = t.x - fx0, dy = t.y - 20 - fy0; for (let i = 0; i < 18; i++) { const u = rr(.1, 1); part({ t: 'fire', x: fx0 + dx * u * .2, y: fy0 + dy * u * .2, vx: dx * rr(1.4, 2.2), vy: dy * rr(1.4, 2.2) - 20, g: -40, r: rr(4, 9), life: rr(.35, .6) }) } }
 function stepFx(dt) {
@@ -292,6 +295,7 @@ function stepFx(dt) {
   for (const f of g.fx) {
     if (f.k === 'drop') { f.t += dt; if (f.t >= f.dur) { f.done = 1; g.ink += f.amt; g.inkBump = 1; sfx('drop') } }
     else if (f.k === 'gdrop') { f.t += dt; if (!f.landed && f.t >= f.fall) { f.landed = true; sfx('land') } if (f.t >= f.life || f.x > LW + 20) { f.done = 1; smokeBurst(f.x, f.y, 2, 4) } }
+    else if (f.k === 'arw') { f.t += dt; if (f.t >= f.dur) { f.done = 1; if (f.kind === 'arrow' || f.kind === 'bolt' || f.kind === 'spear') G.ground.push({ k: 'stuck', x: f.x1 + rr(-8, 8), y: f.y1 + rr(14, 30), a: Math.atan2(f.y1 - f.y0, f.x1 - f.x0), life: 4, max: 4 }) } }
     else if (f.k === 'shell2') { f.t += dt; if (f.t >= f.dur) { f.done = 1; explosion(f.x1, f.y1, false); sfx('expl'); stunAt(f.x1, f.y1, 45, f.stun) } }
     else if (f.k === 'dyn') { f.t += dt; if (f.t >= f.dur) { f.done = 1; explosion(f.x1, f.y1, false); sfx('expl'); stunAt(f.x1, f.y1, 50, 2.5) } }
     else if (f.k === 'bomb') { f.t += dt; f.x += f.vx * dt; f.y += (80 + f.t * 600) * dt; if (f.y >= f.y1) { f.done = 1; explosion(f.x, f.y1, false); sfx('expl'); stunAt(f.x, f.y1, 60, 2.5) } }

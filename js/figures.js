@@ -3,6 +3,7 @@
 //  Фигуры, нарисованные фломастером: наши (чёрные) и враги (синие)
 //  Координаты: (0,0) — ноги/основание, вверх — минус Y, лицом вправо
 // ======================================================
+let ERA = 'ww2';   // текущая эпоха (см. era.js)
 function bags(f, n, y, x0) { x0 = x0 || 0; const s = -(n - 1) / 2; for (let i = 0; i < n; i++) f.add(ell(x0 + (s + i) * 10, y, 6.5, 4.2, 10), BROWN, 2.4) }
 function headGear(f, x, y, type, c) {
   f.add(circ(x, y, 6.3), c);
@@ -25,7 +26,7 @@ function body(f, x, pose, hd) {
 function pennant(f, x) { f.add(ln(x, 0, x, -62), K, 2.6).add([[x, -62], [x + 17, -57], [x, -51]], K, 3).add(ln(x + 2, -59, x + 10, -57), K, 2.2).add(ln(x + 2, -55, x + 10, -57), K, 2.2) }
 // знаки уровня: II — флажок и мешки, III — красные шевроны, IV — золотая звезда и маскировочная сетка
 function lvExtras(f, lv, px) {
-  if (lv >= 2) { pennant(f, px); bags(f, 5, 6) }
+  if (lv >= 2) { pennant(f, px); if (ERA === 'med') stakes(f, 5, 6); else bags(f, 5, 6) }
   if (lv >= 3) { for (let i = 0; i < 3; i++) f.add([[px + 4, -44 + i * 5], [px + 8, -41 + i * 5], [px + 12, -44 + i * 5]], RED, 2.2); f.add([[-20, 10], [-12, 8], [-4, 11], [4, 8], [12, 11], [20, 9]], K, 1.6) }
   if (lv >= 4) { const pts = []; for (let i = 0; i <= 10; i++) { const a = -P / 2 + i * P / 5, q = i % 2 ? 2.6 : 6; pts.push([px + 9 + Math.cos(a) * q, -70 + Math.sin(a) * q]) } f.add(pts, GOLD, 2.4); f.add([[-24, -2], [-16, -8], [-8, -2], [0, -8], [8, -2], [16, -8], [24, -2]], GREEN, 1.8) }
   return f
@@ -132,7 +133,8 @@ function figBase() {
   for (let x = 562; x <= 698; x += 12.5) f.add(ell(x, 1091, 7, 4.5, 10), BROWN, 2.4);
   return f
 }
-const BASE_FIG = figBase(); BASE_FIG.L = figLen(BASE_FIG);
-const BASE_FILL = [[540, 1108], [540, 1084], [566, 1084], [570, 1004], [680, 1004], [686, 1036], [715, 1036], [715, 1108]];
+let BASE_FIG = figBase(); BASE_FIG.L = figLen(BASE_FIG);
+let BASE_FILL = [[540, 1108], [540, 1084], [566, 1084], [570, 1004], [680, 1004], [686, 1036], [715, 1036], [715, 1108]];
 // пулемёт на крыше базы (апгрейд)
 function figBaseGun(lv) { const f = F(); f.add(rc(-10, -10, 10, 0), K, 2.6).add(ln(0, -10, 0, -16), K, 2.4).add(rc(-6, -20, 10, -14), K, 2.6).add(ln(10, -17, 30, -17), K, 3); if (lv > 1) f.add(ln(10, -14, 28, -13), K, 3); if (lv > 2) f.add(rc(-12, -26, -6, -14), K, 2.4); return f }
+let BASE_GUN = figBaseGun, BASE_META = { flag: [588, 946], light: [672, 940], gun: [630, 1004] };

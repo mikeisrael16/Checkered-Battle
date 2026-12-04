@@ -5,17 +5,18 @@
 function baseT(c) { const b = G.base; c.translate(b.x, b.y); c.scale(b.s, b.s); c.translate(-615, -1108) }
 function drawBase(prog) {
   const sx = G.baseShake > 0 ? (Math.random() - .5) * 14 * G.baseShake : 0; ctx.save(); ctx.translate(sx, 0); baseT(ctx);
-  const full = prog === undefined;
+  const full = prog === undefined, M = BASE_META;
+  if (G.lv.noBase) { const bg = shopLv('bgun'); if (bg && full) drawFig(ctx, BASE_GUN(bg), 640, 1100, false, 1, 4, .6); ctx.restore(); return null }
   if (full || prog > 0) { ctx.globalAlpha = full ? 1 : Math.min(1, prog / 80); ctx.fillStyle = PAPER; ctx.beginPath(); BASE_FILL.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1 }
   if (full) { ctx.globalAlpha = .16; BASE_FIG.forEach((s, k) => drawStroke(ctx, s.p, s.c, s.w + 3, k * 3.3, 1)); ctx.globalAlpha = 1 }
   let rem = full ? Infinity : prog, tip = null;
   for (let k = 0; k < BASE_FIG.length; k++) { if (rem <= 0) break; const s = BASE_FIG[k]; const r = drawStroke(ctx, s.p, s.c, s.w, k * 3.3, 1, full ? undefined : rem); if (!full) { rem -= r.used; tip = r.tip } }
   if (full) {
-    const x0 = 588, pts = []; for (let i = 0; i <= 8; i++) { const u = i / 8; pts.push([x0 + u * 34, 946 + Math.sin(T * 6 - u * 4) * 3 * u]) } for (let i = 8; i >= 0; i--) { const u = i / 8; pts.push([x0 + u * 34, 966 + Math.sin(T * 6 - u * 4) * 3 * u]) }
+    const x0 = M.flag[0], y0 = M.flag[1], pts = []; for (let i = 0; i <= 8; i++) { const u = i / 8; pts.push([x0 + u * 34, y0 + Math.sin(T * 6 - u * 4) * 3 * u]) } for (let i = 8; i >= 0; i--) { const u = i / 8; pts.push([x0 + u * 34, y0 + 20 + Math.sin(T * 6 - u * 4) * 3 * u]) }
     ctx.fillStyle = K; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x0 + 15, 956 + Math.sin(T * 6 - 1.8) * 1.3, 5, 0, 2 * P); ctx.stroke();
-    if (Math.sin(T * 3) > .6) { ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(672, 940, 3, 0, 2 * P); ctx.fill() }
-    const bg = shopLv('bgun'); if (bg) drawFig(ctx, figBaseGun(bg), 630, 1004, false, 1, 4, .6);
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x0 + 15, y0 + 10 + Math.sin(T * 6 - 1.8) * 1.3, 5, 0, 2 * P); ctx.stroke();
+    if (M.light && Math.sin(T * 3) > .6) { ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(M.light[0], M.light[1], 3, 0, 2 * P); ctx.fill() }
+    const bg = shopLv('bgun'); if (bg) drawFig(ctx, BASE_GUN(bg), M.gun[0], M.gun[1], false, 1, 4, .6);
   }
   ctx.restore();
   if (tip) { const b = G.base; return [b.x + (tip[0] - 615) * b.s, b.y + (tip[1] - 1108) * b.s] } return null
@@ -30,7 +31,10 @@ function drawTower(t) {
 }
 function drawEnemy(e) {
   const def = enemyDef(e.ty); let y = e.y, x = e.x;
-  if (e.drop > 0) { const k = e.drop / 1.6; y -= k * 260; ctx.save(); ctx.strokeStyle = EN; ctx.lineWidth = 2.4; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.arc(x, y - 75, 26, P, 2 * P); ctx.fill(); ctx.stroke();
+  if (e.drop > 0 && ERA === 'med' && !e.fromAir) { const k = e.drop / 1.6; ctx.save(); ctx.globalAlpha = Math.min(1, k * 2); ctx.strokeStyle = '#3f6212'; ctx.fillStyle = 'rgba(132,204,22,.35)'; ctx.lineWidth = 2.4;
+    for (let i = 0; i < 5; i++) { const bx = x - 24 + i * 12, by = y - 8 - Math.abs(Math.sin(i * 1.7)) * 10; ctx.beginPath(); ctx.arc(bx, by, 12, P, 2 * P); ctx.fill(); ctx.stroke() } ctx.restore(); ctx.globalAlpha = 1 - k; drawFig(ctx, enemyFig(e.ty, e.ph), x, y + k * 30, e.flip, e.sc, e.seed, .9); ctx.globalAlpha = 1; return }
+  if (e.drop > 0 && ERA === 'med') { const k = e.drop / 1.6; y -= k * 260; ctx.save(); ctx.strokeStyle = BROWN; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(x, y - 300); ctx.lineTo(x, y - 46); ctx.stroke(); ctx.restore() }
+  else if (e.drop > 0) { const k = e.drop / 1.6; y -= k * 260; ctx.save(); ctx.strokeStyle = EN; ctx.lineWidth = 2.4; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.arc(x, y - 75, 26, P, 2 * P); ctx.fill(); ctx.stroke();
     for (const dx of [-26, -9, 9, 26]) { ctx.beginPath(); ctx.moveTo(x + dx, y - 75); ctx.lineTo(x, y - 40); ctx.stroke() } ctx.restore() }
   else if (e.boss && !e.air) y += Math.sin(T * 40) * .8; else if (!e.air && !e.veh) y -= Math.abs(Math.sin(e.ph)) * 2;
   if (e.air) { ctx.fillStyle = 'rgba(0,0,0,.1)'; ctx.beginPath(); ctx.ellipse(x, y + 150, 70 * e.sc, 12, 0, 0, 2 * P); ctx.fill() }
@@ -48,9 +52,10 @@ function drawGround() {
     if (q.k === 'stain') { ctx.globalAlpha = a * .8; ctx.fillStyle = BLOOD; ctx.beginPath(); q.pts.forEach((p, i) => i ? ctx.lineTo(q.x + p[0], q.y + p[1]) : ctx.moveTo(q.x + p[0], q.y + p[1])); ctx.closePath(); ctx.fill(); for (const d of q.dots) { ctx.beginPath(); ctx.arc(q.x + d[0], q.y + d[1], d[2], 0, 2 * P); ctx.fill() } }
     else if (q.k === 'scorch') { ctx.globalAlpha = a * .5; ctx.strokeStyle = K; ctx.lineWidth = 1.6; for (let i = 0; i < 14; i++) { const an = i / 14 * 2 * P + q.seed, r1 = q.s * .25, r2 = q.s * (.7 + .3 * Math.sin(i * 3 + q.seed)); ctx.beginPath(); ctx.moveTo(q.x + Math.cos(an) * r1, q.y + Math.sin(an) * r1 * .45); ctx.lineTo(q.x + Math.cos(an) * r2, q.y + Math.sin(an) * r2 * .45); ctx.stroke() }
       ctx.fillStyle = 'rgba(30,30,30,.35)'; ctx.beginPath(); ctx.ellipse(q.x, q.y, q.s * .45, q.s * .2, 0, 0, 2 * P); ctx.fill() }
+    else if (q.k === 'stuck') { ctx.globalAlpha = a; ctx.strokeStyle = K; ctx.lineWidth = 1.8; const dx = Math.cos(q.a) * 12, dy = Math.sin(q.a) * 12; ctx.beginPath(); ctx.moveTo(q.x - dx, q.y - dy - 8); ctx.lineTo(q.x, q.y); ctx.stroke(); ctx.strokeStyle = RED; ctx.beginPath(); ctx.moveTo(q.x - dx, q.y - dy - 8); ctx.lineTo(q.x - dx * .7, q.y - dy * .7 - 10); ctx.stroke() }
     else if (q.k === 'wreck') { ctx.globalAlpha = a; ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(.06); drawFig(ctx, enemyFig(q.ty, q.ph), 0, 0, q.flip, q.sc || 1, 3, 1.2, undefined, '#333'); ctx.restore() } }
   ctx.globalAlpha = 1;
-  for (const m of G.mines) { ctx.fillStyle = '#444'; ctx.strokeStyle = K; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(m.x, m.y, 8, 4, 0, 0, 2 * P); ctx.fill(); ctx.stroke(); if (Math.sin(T * 6 + m.x) > .5) { ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(m.x, m.y - 2, 1.8, 0, 2 * P); ctx.fill() } }
+  for (const m of G.mines) { if (ERA === 'med') { ctx.strokeStyle = '#555'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.ellipse(m.x, m.y, 10, 4, 0, 0, 2 * P); ctx.stroke(); ctx.strokeStyle = K; ctx.lineWidth = 1.5; ctx.beginPath(); for (let i = 0; i <= 8; i++) ctx[i ? 'lineTo' : 'moveTo'](m.x - 9 + i * 2.25, m.y - 2 - (i % 2) * 5); ctx.stroke(); continue } ctx.fillStyle = '#444'; ctx.strokeStyle = K; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(m.x, m.y, 8, 4, 0, 0, 2 * P); ctx.fill(); ctx.stroke(); if (Math.sin(T * 6 + m.x) > .5) { ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(m.x, m.y - 2, 1.8, 0, 2 * P); ctx.fill() } }
 }
 function drawFx() {
   for (const f of G.fx) { const k = f.max ? Math.max(0, f.life / f.max) : 1; ctx.globalAlpha = 1;
@@ -70,9 +75,17 @@ function drawFx() {
         case 'inkspark': ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(f.x, f.y, f.r * k, 0, 2 * P); ctx.fill(); break } break;
       case 'ring': ctx.globalAlpha = k; ctx.strokeStyle = K; ctx.lineWidth = 3 * k + 1; ctx.beginPath(); ctx.ellipse(f.x, f.y, f.R * (1 - k), f.R * (1 - k) * .55, 0, 0, 2 * P); ctx.stroke(); break;
       case 'flash': ctx.globalAlpha = k; ctx.fillStyle = '#fff7c2'; ctx.beginPath(); ctx.arc(f.x, f.y, f.R, 0, 2 * P); ctx.fill(); break;
-      case 'shell2': case 'dyn': { const u = f.t / f.dur, x = f.x0 + (f.x1 - f.x0) * u, y = f.y0 + (f.y1 - f.y0) * u - Math.sin(u * P) * 40; if (f.k === 'dyn') { ctx.fillStyle = RED; ctx.fillRect(x - 4, y - 2, 8, 4); ctx.fillStyle = AMBER; ctx.beginPath(); ctx.arc(x + 5, y - 3, 2, 0, 2 * P); ctx.fill() } else { ctx.fillStyle = K; ctx.beginPath(); ctx.arc(x, y, 4, 0, 2 * P); ctx.fill() } break }
+      case 'arw': { const u = Math.min(1, f.t / f.dur), x = f.x0 + (f.x1 - f.x0) * u, y = f.y0 + (f.y1 - f.y0) * u - Math.sin(u * P) * (f.kind === 'stone' || f.kind === 'knife' ? 18 : 8), a = Math.atan2(f.y1 - f.y0, f.x1 - f.x0) - Math.cos(u * P) * .25;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.strokeStyle = K; ctx.fillStyle = K; ctx.lineCap = 'round';
+        if (f.kind === 'stone' || f.kind === 'ball') { ctx.beginPath(); ctx.arc(0, 0, f.kind === 'ball' ? 4.5 : 3.2, 0, 2 * P); ctx.fill() }
+        else if (f.kind === 'knife') { ctx.rotate(f.t * 30); ctx.strokeStyle = GREY; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(6, 0); ctx.stroke() }
+        else { const L = f.kind === 'spear' ? 30 : f.kind === 'bolt' ? 16 : 22; ctx.lineWidth = f.kind === 'spear' ? 3.2 : 2; ctx.beginPath(); ctx.moveTo(-L, 0); ctx.lineTo(0, 0); ctx.stroke(); ctx.beginPath(); ctx.moveTo(2, 0); ctx.lineTo(-5, -3.5); ctx.lineTo(-5, 3.5); ctx.closePath(); ctx.fill();
+          if (f.kind === 'arrow') { ctx.strokeStyle = RED; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-L, 0); ctx.lineTo(-L - 4, -4); ctx.moveTo(-L, 0); ctx.lineTo(-L - 4, 4); ctx.stroke() } }
+        ctx.restore(); break }
+      case 'shell2': case 'dyn': if (ERA === 'med') { const u = f.t / f.dur, x = f.x0 + (f.x1 - f.x0) * u, y = f.y0 + (f.y1 - f.y0) * u - Math.sin(u * P) * 40; ctx.fillStyle = f.k === 'dyn' ? BROWN : '#555'; ctx.strokeStyle = K; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y, f.k === 'dyn' ? 5 : 6, 0, 2 * P); ctx.fill(); ctx.stroke(); if (f.k === 'dyn') { ctx.fillStyle = AMBER; ctx.beginPath(); ctx.arc(x + 3, y - 6, 2.2, 0, 2 * P); ctx.fill() } break }
+      { const u = f.t / f.dur, x = f.x0 + (f.x1 - f.x0) * u, y = f.y0 + (f.y1 - f.y0) * u - Math.sin(u * P) * 40; if (f.k === 'dyn') { ctx.fillStyle = RED; ctx.fillRect(x - 4, y - 2, 8, 4); ctx.fillStyle = AMBER; ctx.beginPath(); ctx.arc(x + 5, y - 3, 2, 0, 2 * P); ctx.fill() } else { ctx.fillStyle = K; ctx.beginPath(); ctx.arc(x, y, 4, 0, 2 * P); ctx.fill() } break }
       case 'lob': { const u = f.t / f.dur, x = f.x0 + (f.x1 - f.x0) * u, y = f.y0 + (f.y1 - f.y0) * u - Math.sin(u * P) * (f.dur > 1 ? 260 : 110); ctx.fillStyle = K; ctx.beginPath(); ctx.arc(x, y, f.big ? 5 : 4, 0, 2 * P); ctx.fill(); if (Math.random() < .5) part({ t: 'smoke', x, y, vx: 0, vy: 0, g: 0, r: 3, life: .4 }); break }
-      case 'bomb': ctx.fillStyle = K; ctx.beginPath(); ctx.ellipse(f.x, f.y, 4, 7, 0, 0, 2 * P); ctx.fill(); break;
+      case 'bomb': if (ERA === 'med') { ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.arc(f.x, f.y, 7, 0, 2 * P); ctx.fill(); ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(f.x, f.y, 3.5, 0, 2 * P); ctx.fill(); if (Math.random() < .6) part({ t: 'fire', x: f.x, y: f.y - 4, vx: 0, vy: -30, g: 0, r: 5, life: .3 }); break } ctx.fillStyle = K; ctx.beginPath(); ctx.ellipse(f.x, f.y, 4, 7, 0, 0, 2 * P); ctx.fill(); break;
       case 'bolt': { ctx.globalAlpha = k; ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4; ctx.beginPath(); let x = f.x + 40, y = -50; ctx.moveTo(x, y); const r = mulberry(f.seed * 1000 | 0); while (y < f.y) { x += (r() - .5) * 50; y += 40; ctx.lineTo(x, Math.min(y, f.y)) } ctx.stroke(); ctx.strokeStyle = K; ctx.lineWidth = 1.5; ctx.stroke(); break }
       case 'txt': { const s = Tx(f.s); ctx.globalAlpha = Math.min(1, k * 2); ctx.font = '700 ' + f.size + 'px ' + TF; ctx.textAlign = 'center'; ctx.lineWidth = 6; ctx.strokeStyle = '#fff'; ctx.strokeText(s, f.x, f.y); ctx.fillStyle = f.col; ctx.fillText(s, f.x, f.y); break }
       case 'drop': { const u = Math.min(1, f.t / f.dur), e = u * u * (3 - 2 * u), I = G.inkIcon, cx = (f.x0 + I[0]) / 2, cy = Math.min(f.y0, I[1]) - 120, x = (1 - e) * (1 - e) * f.x0 + 2 * (1 - e) * e * cx + e * e * I[0], y = (1 - e) * (1 - e) * f.y0 + 2 * (1 - e) * e * cy + e * e * I[1]; dropIcon(x, y, .85); break }
@@ -114,6 +127,7 @@ function drawPopup() {
   mbox(R.del, RED, 3, '#fff', 4); text('✕ стереть', R.del[0] + 36, R.del[1] + 19, 17, RED, 'center'); text('+' + Math.floor(t.spent / 2), R.del[0] + 46, R.del[1] + 42, 22, K, 'center'); dropIcon(R.del[0] + 18, R.del[1] + 41, .65); addUI(R.del, () => erase(t))
 }
 function drawHUD() {
+  if (G.lv.noBase) { ctx.fillStyle = 'rgba(255,255,255,.82)'; ctx.fillRect(20, 26, 680, G.enemies.some(e => e.boss) ? 112 : 64) }
   ctx.textBaseline = 'middle'; let x = 44; const s1 = 'HP: ' + G.hp + '/' + G.maxHp; text(s1, x, 58, 29, G.hp <= G.maxHp / 4 ? RED : K); ctx.font = '29px ' + FN; x += ctx.measureText(s1).width + 18; heart(x, 57, 1.1, G.hp < G.maxHp); x += 28;
   const s2 = Tx('ЧЕРНИЛА: '); text(s2, x, 58, 29); ctx.font = '29px ' + FN; x += ctx.measureText(s2).width; const b = 1 + G.inkBump * .25; ctx.save(); ctx.translate(x, 58); ctx.scale(b, b); text(Math.round(G.inkShown), 0, 0, 29, INK); ctx.restore();
   ctx.font = '29px ' + FN; x += ctx.measureText(String(Math.round(G.inkShown))).width * b + 16; G.inkIcon = [x, 56]; dropIcon(x, 56, 1); x += 26; text(Tx('ВОЛНА ') + G.wave + '/' + G.waves.length, x, 58, 29, K, 'left', 625 - x);
@@ -143,7 +157,7 @@ function drawBottomInner() {
 function drawTopInfo() {
   const boss = G.enemies.find(e => e.boss);
   if (boss) { const pulse = .5 + .5 * Math.sin(T * 8); text(Tx(BOSSES[boss.ty].name), 30, 124, 22, RED, 'left', 150); ctx.fillStyle = '#fff'; ctx.fillRect(185, 114, 400, 18); ctx.fillStyle = RED; ctx.fillRect(185, 114, 400 * Math.max(0, boss.hp / boss.max), 18); mbox([185, 114, 585, 132], K, 2.5, null, 3);
-    ctx.globalAlpha = pulse; text('⚠ не дай доехать до базы!', 360, 152, 20, RED, 'center'); ctx.globalAlpha = 1; return }
+    ctx.globalAlpha = pulse; text(ERA === 'med' ? '⚠ не подпускай к замку!' : '⚠ не дай доехать до базы!', 360, 152, 20, RED, 'center'); ctx.globalAlpha = 1; return }
   let h = null;
   if (G.sel) h = Tx(UNITS[G.sel].name) + Tx(': веди пальцем по карте и отпусти');
   else if (!G.picked && G.fx.some(f => f.k === 'gdrop')) h = 'Капли упали на карту — тапни, чтобы собрать!';
@@ -160,7 +174,7 @@ function drawIntro() {
   const t = G.introT; let tip = null;
   if (t < 3.4) { const k1 = Math.min(1, t / 1.7), k2 = Math.max(0, Math.min(1, (t - 1.7) / 1.7)); const a = bgStroke(ctx, G.RL, K, 3.6, 3, .4, G.EL * k1); tip = a.tip; if (k2 > 0) { const b = bgStroke(ctx, G.RR, K, 3.6, 9, .4, G.EL * k2); tip = b.tip } }
   else { roadFill(ctx, Math.min(1, (t - 3.4) / .4)); bgStroke(ctx, G.RL, K, 3.6, 3, .4); bgStroke(ctx, G.RR, K, 3.6, 9, .4) }
-  if (t >= 3.8) { const bp = Math.min(1, (t - 3.8) / 1.8) * BASE_FIG.L; const bt = drawBase(bp >= BASE_FIG.L ? undefined : bp); if (bp < BASE_FIG.L) tip = bt }
+  if (t >= 3.8 && !G.lv.noBase) { const bp = Math.min(1, (t - 3.8) / 1.8) * BASE_FIG.L; const bt = drawBase(bp >= BASE_FIG.L ? undefined : bp); if (bp < BASE_FIG.L) tip = bt }
   if (tip && t < 5.6) drawPen(tip[0], tip[1], true);
   ctx.save(); ctx.globalAlpha = .6 + .4 * Math.sin(T * 4); text('коснись, чтобы пропустить', 360, VH - 100, 24, GREY, 'center'); ctx.restore();
   title(Tx('Уровень ') + G.n + ' · ' + Tx(G.lv.name), 360, 140 + SAFE, 60, K, 620, -.03);

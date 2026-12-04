@@ -31,9 +31,17 @@ function brass(t, f, d, g, dest) {
 const mf = m => 440 * Math.pow(2, (m - 69) / 12); const lastS = {};
 function sfx(n) {
   if (!A.ctx || !A.sfx || A.ctx.state !== 'running') return; const t = A.ctx.currentTime;
-  const thr = { mg: .045, rifle: .05, smg: .04, die: .05, drop: .05, click: .05, splat: .06, pickup: .04, expl: .08, flame: .3, heal: .3 }[n] || .02;
+  const thr = { bow: .05, xbow: .05, knife: .04, sling: .05, mg: .045, rifle: .05, smg: .04, die: .05, drop: .05, click: .05, splat: .06, pickup: .04, expl: .08, flame: .3, heal: .3 }[n] || .02;
   if (lastS[n] && t - lastS[n] < thr) return; lastS[n] = t;
   switch (n) {
+    case 'bow': tone(t, 210 + Math.random() * 30, .16, 'triangle', .22, null, 120); nb(t + .01, .12, 'bandpass', 2600, 1.4, .22, null, 900); break;
+    case 'xbow': nb(t, .05, 'highpass', 2200, .8, .45); tone(t, 140, .12, 'square', .08, null, 70); nb(t + .02, .14, 'bandpass', 1800, 1.2, .2, null, 700); break;
+    case 'knife': nb(t, .09, 'bandpass', 3200 + Math.random() * 600, 2, .22, null, 1400); break;
+    case 'sling': nb(t, .18, 'bandpass', 900, 1.5, .2, null, 2400); tone(t + .12, 500, .05, 'triangle', .1, null, 250); break;
+    case 'catapult': tone(t, 90, .25, 'sine', .5, null, 45); nb(t, .08, 'lowpass', 700, .8, .5); nb(t + .05, .3, 'bandpass', 600, 1, .2, null, 1600); break;
+    case 'trap': tone(t, 1500, .05, 'square', .12, null, 400); nb(t, .07, 'highpass', 3000, .8, .4); tone(t + .03, 180, .1, 'square', .1, null, 90); break;
+    case 'roar': { const C = A.ctx, o = C.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(160, t); o.frequency.linearRampToValueAtTime(70, t + 1.1); const f = C.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 700; const g = C.createGain();
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.35, t + .12); g.gain.exponentialRampToValueAtTime(.001, t + 1.2); o.connect(f); f.connect(g); g.connect(A.sfxG); o.start(t); o.stop(t + 1.25); nb(t, 1, 'bandpass', 500, .8, .35, null, 200); break }
     case 'rifle': nb(t, .14, 'bandpass', 1400, .8, .7); tone(t, 160, .12, 'sine', .5, null, 50); break;
     case 'smg': nb(t, .05, 'bandpass', 2200, 1.2, .4); break;
     case 'sniper': nb(t, .08, 'highpass', 2600, .7, .8); nb(t, .4, 'lowpass', 900, .7, .7); nb(t, .25, 'bandpass', 1200, 1, .35, A.delay); tone(t, 120, .25, 'sine', .6, null, 40); break;

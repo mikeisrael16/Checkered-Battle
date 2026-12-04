@@ -18,14 +18,16 @@ function loadVO() { if (VO_AUDIO.length) return; for (let i = 1; i <= 7; i++) { 
 function voPlaying() { return VO_AUDIO.some(a => a && !a.paused && !a.ended) }
 function stopVO() { VO_AUDIO.forEach(a => { if (a) { try { a.pause(); a.currentTime = 0 } catch (e) { } } }) }
 function say(i) { if (!A.sfx) return; const a = VO_AUDIO[i]; if (!a) return; try { a.currentTime = 0; a.volume = 1; const p = a.play(); if (p && p.catch) p.catch(() => { }) } catch (e) { } }
+let TR_ERA = null;
 function startTrailer(onEnd) {
+  TR_ERA = ERA; setEra('ww2');
   audioInit(); loadVO(); stopVO();
   // «разблокировать» звук файлов на телефоне в момент нажатия
   VO_AUDIO.forEach(a => { try { a.muted = true; const p = a.play(); if (p && p.then) p.then(() => { a.pause(); a.currentTime = 0; a.muted = false }).catch(() => { a.muted = false }); else a.muted = false } catch (e) { } });
   TR = { t: 0, onEnd, done: {}, units: [], foes: [], fireT: 0, boomT: 0, spawnT: 0, sub: null, g: { fx: [], ground: [], mines: [], towers: [], enemies: [], shake: 0, ink: 0, inkIcon: [360, -60], inkBump: 0, weather: null, w: 0, picked: 0 } };
   G = TR.g; scr = 'trailer'; mus.mode = '';
 }
-function endTrailer() { if (!TR) return; stopVO(); scribble(false); engine(false); const cb = TR.onEnd; TR = null; G = null; if (A.ctx) setVolumes(); cb && cb() }
+function endTrailer() { if (!TR) return; stopVO(); scribble(false); engine(false); const cb = TR.onEnd; TR = null; G = null; if (TR_ERA) setEra(TR_ERA); if (A.ctx) setVolumes(); cb && cb() }
 function at(time, fn) { if (TR.t >= time && !TR.done[time]) { TR.done[time] = 1; fn() } }
 function trChord(notes, d, g) { if (!A.ctx || !A.music) return; const t = A.ctx.currentTime; notes.forEach(m => { brass(t, mf(m), d, g, A.musG); tone(t, mf(m - 12), d, 'triangle', g * .8, A.musG) }); tone(t, mf(notes[0] - 24), d, 'sine', .5, A.musG) }
 function updateTrailer(dt) {
