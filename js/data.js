@@ -30,7 +30,7 @@ function unitStats(k, lv) {
   const u = UNITS[k], m = [1, 1.65, 2.5, 3.6][lv - 1], rm = [1, 1.12, 1.22, 1.32][lv - 1], tm = [1, .82, .7, .6][lv - 1];
   const s = Object.assign({}, u); if (u.d) s.d = u.d * m * shopDmgMul(); if (u.r && u.r < 1000) s.r = u.r * rm; if (u.rt) s.rt = u.rt * (u.support ? tm + .1 : tm); if (u.burn) s.burn = u.burn * m; return s
 }
-function upCost(k, lv) { return Math.round(UNITS[k].cost * (.75 + .45 * lv) * (1 - .1 * shopLv('pen')) / 5) * 5 }
+function upCost(k, lv) { return Math.round(UNITS[k].cost * (.75 + .45 * lv) * (1 - .05 * shopLv('pen')) / 5) * 5 }
 function maxUnitLv(level) { return level >= 7 ? 4 : level >= 4 ? 3 : 2 }
 
 // враги: ink — награда; veh — техника; air — летит по воздуху
@@ -90,7 +90,7 @@ const LEVELS = [
     path: [[380, -40], [380, 120], [345, 230], [410, 340], [350, 450], [410, 560], [365, 680], [365, 800], [365, 900], [365, 1010]], base: { x: 365, y: 1108, s: .8 } },
   { n: 8, name: 'Побережье', img: 'level8', weather: 'storm', waves: 5, boss: 'zeppelin', newE: 'para', newU: ['atgun', 'supply'],
     path: [[770, 170], [520, 165], [280, 172], [130, 230], [95, 330], [180, 410], [270, 470], [270, 560], [170, 625], [95, 705], [115, 800], [210, 870], [300, 925], [350, 990], [372, 1035]], base: { x: 420, y: 1108, s: 1 } },
-  { n: 9, name: 'Завод', img: 'level9', weather: 'smog', waves: 5, boss: 'flametank', newE: 'lighttank', newU: ['smg', 'howitzer'],
+  { n: 9, name: 'Завод', img: 'level9', hpm: .72, weather: 'smog', waves: 5, boss: 'flametank', newE: 'lighttank', newU: ['smg', 'howitzer'],
     path: [[350, -40], [350, 140], [380, 333], [400, 427], [312, 507], [303, 587], [427, 693], [483, 800], [433, 933], [335, 1030]], base: { x: 330, y: 1108, s: 1 } },
   { n: 10, name: 'Последний рубеж', img: 'level10', weather: 'night', waves: 5, boss: 'colossus', newE: 'elite', newU: ['elite', 'ourtank'],
     path: [[770, 130], [600, 130], [530, 190], [530, 300], [520, 420], [450, 500], [385, 590], [390, 700], [330, 790], [300, 880], [265, 970], [195, 1035]], base: { x: 130, y: 1108, s: .9 } },
@@ -101,13 +101,13 @@ function unitsFor(n) { return UNIT_ORDER.filter(k => UNITS[k].from <= n) }
 
 // ---------- магазин (за медали) ----------
 const SHOP = [
-  { id: 'train', name: 'Боевая подготовка', desc: 'Все бойцы +10% урона', max: 5, cost: [40, 60, 85, 110, 140] },
-  { id: 'ink', name: 'Запас чернил', desc: '+25 чернил в начале боя', max: 4, cost: [30, 50, 75, 100] },
-  { id: 'hands', name: 'Ловкие руки', desc: 'Капли живут дольше, больше летят сами', max: 3, cost: [35, 60, 90] },
-  { id: 'pen', name: 'Острый фломастер', desc: 'Улучшения бойцов дешевле на 10%', max: 2, cost: [60, 110] },
-  { id: 'fort', name: 'Укрепление базы', desc: '+5 к здоровью базы', max: 4, cost: [40, 65, 90, 120], from: 3 },
-  { id: 'bgun', name: 'Пулемёт на базе', desc: 'База сама отстреливается', max: 3, cost: [70, 110, 160], from: 3 },
-  { id: 'bmine', name: 'Минное поле у базы', desc: 'Мины у ворот при каждой волне', max: 2, cost: [80, 130], from: 3 },
+  { id: 'train', name: 'Боевая подготовка', desc: 'Все бойцы +6% урона', max: 8, cost: [35, 45, 60, 75, 90, 110, 130, 150] },
+  { id: 'ink', name: 'Запас чернил', desc: '+15 чернил в начале боя', max: 8, cost: [25, 30, 40, 50, 65, 80, 90, 110] },
+  { id: 'hands', name: 'Ловкие руки', desc: 'Капли живут дольше, больше летят сами', max: 8, cost: [30, 40, 50, 65, 80, 95, 110, 130] },
+  { id: 'pen', name: 'Острый фломастер', desc: 'Улучшения бойцов дешевле на 5%', max: 8, cost: [40, 50, 70, 85, 105, 125, 150, 170] },
+  { id: 'fort', name: 'Укрепление базы', desc: '+3 к здоровью базы', max: 8, cost: [35, 45, 60, 75, 90, 110, 130, 150], from: 3 },
+  { id: 'bgun', name: 'Пулемёт на базе', desc: 'База сама отстреливается', max: 8, cost: [50, 65, 85, 105, 130, 155, 185, 215], from: 3 },
+  { id: 'bmine', name: 'Минное поле у базы', desc: 'Мины у ворот при каждой волне', max: 8, cost: [50, 65, 85, 105, 130, 155, 185, 215], from: 3 },
 ];
 
 // ---------- обучение: показывается один раз при первом входе на уровень ----------

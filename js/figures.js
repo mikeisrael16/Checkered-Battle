@@ -26,7 +26,7 @@ function body(f, x, pose, hd) {
 function pennant(f, x) { f.add(ln(x, 0, x, -62), K, 2.6).add([[x, -62], [x + 17, -57], [x, -51]], K, 3).add(ln(x + 2, -59, x + 10, -57), K, 2.2).add(ln(x + 2, -55, x + 10, -57), K, 2.2) }
 // знаки уровня: II — флажок и мешки, III — красные шевроны, IV — золотая звезда и маскировочная сетка
 function lvExtras(f, lv, px) {
-  if (lv >= 2) { pennant(f, px); if (ERA === 'med') stakes(f, 5, 6); else bags(f, 5, 6) }
+  if (lv >= 2) { pennant(f, px); if (ERA === 'med') stakes(f, 5, 6); else if (ERA === 'fut') f.add(rc(-22, 2, 22, 9), GREY, 2.4).add(ln(-12, 2, -12, 9), GREY, 1.6).add(ln(0, 2, 0, 9), GREY, 1.6).add(ln(12, 2, 12, 9), GREY, 1.6); else bags(f, 5, 6) }
   if (lv >= 3) { for (let i = 0; i < 3; i++) f.add([[px + 4, -44 + i * 5], [px + 8, -41 + i * 5], [px + 12, -44 + i * 5]], RED, 2.2); f.add([[-20, 10], [-12, 8], [-4, 11], [4, 8], [12, 11], [20, 9]], K, 1.6) }
   if (lv >= 4) { const pts = []; for (let i = 0; i <= 10; i++) { const a = -P / 2 + i * P / 5, q = i % 2 ? 2.6 : 6; pts.push([px + 9 + Math.cos(a) * q, -70 + Math.sin(a) * q]) } f.add(pts, GOLD, 2.4); f.add([[-24, -2], [-16, -8], [-8, -2], [0, -8], [8, -2], [16, -8], [24, -2]], GREEN, 1.8) }
   return f

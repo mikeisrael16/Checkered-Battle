@@ -7,8 +7,8 @@
 const ERA_LIST = [
   { id: 'med', name: 'Средневековье', sub: 'Лучники, катапульты и драконы', img: 'med1' },
   { id: 'ww2', name: 'Вторая мировая', sub: 'Пулемёты, танки и самолёты', img: 'level1' },
-  { id: 'now', name: 'Наше время', sub: 'Скоро: современная армия', soon: 1 },
-  { id: 'fut', name: 'Будущее', sub: 'Скоро: роботы и лазеры', soon: 1 },
+  { id: 'now', name: 'Наше время', sub: 'Автоматы, вертолёты и танки', img: 'now1' },
+  { id: 'fut', name: 'Будущее', sub: 'Роботы, лазеры и плазма', img: 'fut1' },
 ];
 function eraName(e) { const r = ERA_LIST.find(x => x.id === (e || ERA)); return r ? r.name : '' }
 
@@ -145,7 +145,7 @@ function figCastleGun(lv) { const f = F(); f.add(ln(-8, 0, 0, -12), BROWN, 2.6).
 const MED_UNITS = {
   rifle: { name: 'Лучник', desc: 'Надёжный стрелок. Стрелы достают и летающих врагов.', snd: 'bow', muz: [26, -28], proj: 'arrow' },
   sniper: { name: 'Арбалетчик', desc: 'Бьёт далеко, тяжёлый болт пробивает доспехи.', snd: 'xbow', muz: [26, -29], proj: 'bolt' },
-  mg: { name: 'Метатель ножей', desc: 'Очень быстро мечет ножи вблизи.', snd: 'knife', muz: [-2, -56], proj: 'knife' },
+  mg: { name: 'Метатель ножей', desc: 'Быстро мечет тяжёлые ножи вблизи.', snd: 'knife', muz: [-2, -56], proj: 'knife', d: 22, rt: .4 },
   grenadier: { name: 'Метатель горшков', desc: 'Горшки с порохом поражают группу врагов.', snd: 'thump', muz: [-3, -52], proj: 'pot' },
   flamer: { name: 'Греческий огонь', desc: 'Поджигает всех рядом. Враги горят.', snd: 'flame', muz: [33, -27] },
   mortar: { name: 'Катапульта', desc: 'Очень далеко, камень бьёт по площади. Не бьёт вплотную.', snd: 'catapult', muz: [5, -40], proj: 'rock' },
@@ -154,11 +154,11 @@ const MED_UNITS = {
   bazooka: { name: 'Ручница', desc: 'Первое ружьё: ×2 по осадным машинам, пробивает броню.', snd: 'cannon', muz: [28, -35], proj: 'ball' },
   radio: { name: 'Барабанщик', desc: 'Бойцы рядом стреляют на 30% быстрее.', snd: 'click' },
   miner: { name: 'Ловушечник', desc: 'Ставит капканы на дорогу рядом.', snd: 'click' },
-  hmg: { name: 'Многозарядный арбалет', desc: 'Сыплет болтами без остановки. Бьёт и по воздуху.', snd: 'xbow', muz: [32, -22], proj: 'bolt' },
+  hmg: { name: 'Многозарядный арбалет', desc: 'Сыплет болтами без остановки. Бьёт и по воздуху.', snd: 'xbow', muz: [32, -22], proj: 'bolt', d: 34, rt: .26 },
   officer: { name: 'Знаменосец', desc: 'Бойцы рядом бьют на 35% сильнее.', snd: 'click' },
   atgun: { name: 'Скорпион', desc: 'Огромный болт: страшный урон по осадным машинам, пробивает броню.', snd: 'xbow', muz: [60, -24], proj: 'spear' },
   supply: { name: 'Обозник', desc: 'Кладёт рядом с собой капли чернил: +6 каждые 7 секунд. Собирай их!', snd: 'drop' },
-  smg: { name: 'Пращник', desc: 'Дёшево и быстро. Камни сбивают и летающих.', snd: 'sling', muz: [17, -57], proj: 'stone' },
+  smg: { name: 'Пращник', desc: 'Дёшево и быстро. Камни сбивают и летающих.', snd: 'sling', muz: [17, -57], proj: 'stone', d: 26, rt: .32 },
   howitzer: { name: 'Требушет', desc: 'Бьёт по всей карте, но медленно.', snd: 'catapult', muz: [-22, -78], proj: 'rock' },
   elite: { name: 'Мастер-лучник', desc: 'Стрела пробивает двух врагов насквозь.', snd: 'bow', muz: [32, -30], proj: 'arrow' },
   ourtank: { name: 'Боевой фургон', desc: 'Фургон в броне с бомбардой: взрыв по площади, пробивает броню.', snd: 'cannon', muz: [64, -34], proj: 'ball' },
@@ -195,7 +195,7 @@ const MED_LEVELS = [
     path: [[300, -40], [300, 80], [330, 200], [385, 330], [392, 450], [362, 560], [352, 660], [392, 760], [402, 860], [384, 960], [440, 1030], [535, 1040]], base: { x: 615, y: 1108, s: 1 } },
   { n: 2, name: 'Королевский лес', img: 'med2', waves: 3, boss: 'm_wagon', newE: 'moto', newU: [],
     path: [[-40, 120], [150, 118], [330, 128], [430, 170], [442, 300], [420, 420], [395, 520], [385, 620], [410, 730], [405, 860], [360, 950], [330, 1030]], base: { x: 320, y: 1108, s: 1 } },
-  { n: 3, name: 'Монастырь', img: 'med3', waves: 4, boss: 'm_baron', newE: 'shield', newU: ['grenadier', 'flamer'],
+  { n: 3, name: 'Монастырь', img: 'med3', hpm: .82, waves: 4, boss: 'm_baron', newE: 'shield', newU: ['grenadier', 'flamer'],
     path: [[-40, 110], [150, 108], [300, 135], [362, 240], [352, 380], [400, 470], [420, 560], [392, 660], [372, 760], [380, 870], [385, 960], [385, 1030]], base: { x: 390, y: 1108, s: 1 } },
   { n: 4, name: 'Турнирное поле', img: 'med4', weather: 'sand', waves: 4, boss: 'm_treb', newE: 'medic', newU: ['mortar', 'medic'],
     path: [[370, -40], [370, 100], [320, 240], [420, 390], [325, 540], [420, 690], [340, 840], [385, 960], [385, 1030]], base: { x: 390, y: 1108, s: 1 } },
@@ -207,7 +207,7 @@ const MED_LEVELS = [
     path: [[575, 262], [510, 340], [450, 430], [390, 500], [340, 580], [340, 680], [410, 750], [480, 810], [470, 900], [420, 980], [415, 1030]], base: { x: 425, y: 1108, s: 1 } },
   { n: 8, name: 'Осаждённый город', img: 'med8', weather: 'smog', waves: 5, boss: 'm_airship', newE: 'para', newU: ['atgun', 'supply'],
     path: [[290, -40], [290, 200], [300, 400], [370, 540], [400, 650], [380, 750], [420, 850], [470, 960], [535, 1035]], base: { x: 615, y: 1108, s: 1 } },
-  { n: 9, name: 'Зимний замок', img: 'med9', weather: 'blizzard', waves: 5, boss: 'm_firecart', newE: 'lighttank', newU: ['smg', 'howitzer'],
+  { n: 9, name: 'Зимний замок', img: 'med9', hpm: .78, weather: 'blizzard', waves: 5, boss: 'm_firecart', newE: 'lighttank', newU: ['smg', 'howitzer'],
     path: [[330, -40], [340, 110], [390, 230], [420, 330], [410, 450], [350, 560], [260, 630], [240, 700], [330, 760], [460, 800], [500, 880], [470, 960], [425, 1030]], base: { x: 435, y: 1108, s: 1 } },
   { n: 10, name: 'Королевский замок', img: 'med10', weather: 'night', waves: 5, boss: 'm_king', newE: 'elite', newU: ['elite', 'ourtank'], noBase: 1,
     path: [[400, 1330], [410, 1150], [430, 1000], [445, 880], [442, 780], [452, 660], [425, 540], [380, 430], [375, 330], [392, 262]], base: { x: 395, y: 262, s: 1 } },
@@ -239,7 +239,7 @@ const MED_SHOP = {
 
 // ---------- переключение эпох ----------
 function snapObj(src, fields) { const o = {}; for (const k in src) { o[k] = {}; for (const f of fields) o[k][f] = src[k][f] } return o }
-const U_FIELDS = ['name', 'desc', 'snd', 'muz', 'proj'], E_FIELDS = ['name', 'desc', 'veh'], W_FIELDS = ['name', 'icon', 'desc'];
+const U_FIELDS = ['name', 'desc', 'snd', 'muz', 'proj', 'd', 'rt'], E_FIELDS = ['name', 'desc', 'veh'], W_FIELDS = ['name', 'icon', 'desc'];
 const shopSnap = () => { const o = {}; SHOP.forEach(s => o[s.id] = { name: s.name, desc: s.desc }); return o };
 const ERA_DATA = {
   ww2: { units: snapObj(UNITS, U_FIELDS), enemies: snapObj(ENEMIES, E_FIELDS), levels: LEVELS.slice(), tut: Object.assign({}, TUTORIALS), weather: snapObj(WEATHER, W_FIELDS), shop: shopSnap(),
@@ -247,16 +247,25 @@ const ERA_DATA = {
   med: { units: MED_UNITS, enemies: MED_ENEMIES, levels: MED_LEVELS, tut: MED_TUTORIALS, weather: MED_WEATHER, shop: MED_SHOP,
     uf: MUF, ef: MEF, base: { fig: CASTLE_FIG, fill: CASTLE_FILL, gun: figCastleGun, meta: { flag: [625, 894], light: null, gun: [682, 978] } } },
 };
-for (const k in MED_UNITS) for (const f of U_FIELDS) if (!(f in MED_UNITS[k])) MED_UNITS[k][f] = undefined;
 function setEra(e) {
   if (!ERA_DATA[e]) e = 'med'; ERA = e; const d = ERA_DATA[e];
-  for (const k in d.units) Object.assign(UNITS[k], d.units[k]);
+  for (const k in UNITS) Object.assign(UNITS[k], ERA_DATA.ww2.units[k], d.units[k] || {});
   for (const k in ERA_DATA.ww2.enemies) Object.assign(ENEMIES[k], ERA_DATA.ww2.enemies[k], d.enemies[k] || {});
   LEVELS.length = 0; d.levels.forEach(l => LEVELS.push(l));
   for (const k in TUTORIALS) delete TUTORIALS[k]; Object.assign(TUTORIALS, d.tut);
   for (const k in ERA_DATA.ww2.weather) Object.assign(WEATHER[k], ERA_DATA.ww2.weather[k], d.weather[k] || {});
   SHOP.forEach(s => Object.assign(s, ERA_DATA.ww2.shop[s.id], d.shop[s.id] || {}));
-  Object.assign(UF, d.uf); Object.assign(EF, d.ef);
+  Object.assign(UF, ERA_DATA.ww2.uf, d.uf); Object.assign(EF, ERA_DATA.ww2.ef, d.ef);
   BASE_FIG = d.base.fig; BASE_FILL = d.base.fill; BASE_GUN = d.base.gun; BASE_META = d.base.meta;
   if (typeof FIGC !== 'undefined') for (const k in FIGC) delete FIGC[k];
 }
+// враги крепче в каждой следующей эпохе (магазин растёт вместе с эпохами)
+const ERA_HPM = { med: .9, ww2: 1, now: 1.6, fut: 1.95 };
+const LV_HPM = [1, 1, 1, 1, 1.05, 1.05, 1.1, 1.1, 1.15, .8, 1.05];   // 9-й уровень с новой техникой — самый резкий скачок
+function eraHpm() { return ERA_HPM[ERA] || 1 }
+// короткие подписи для карточек бойцов
+const SHORT = { 'Метатель ножей': 'Ножи', 'Метатель горшков': 'Горшки', 'Многозарядный арбалет': 'Мн. арбалет', 'Мастер-лучник': 'Мастер-лук', 'Крупнокалиберный пулемёт': 'Тяж. пулемёт', 'Оператор дрона': 'Дрон', 'Миномётчик': 'Миномёт',
+  'Лазерный стрелок': 'Лазер', 'Рельсотронщик': 'Рельсотрон', 'Импульсный стрелок': 'Импульс', 'Плазменный гранатомёт': 'Плазмаган', 'Гравиминомёт': 'Гравимин', 'Ремонтный дрон': 'Ремдрон', 'Зенитный лазер': 'Зен. лазер',
+  'Ракетный робот': 'Ракетобот', 'Тактический ИИ': 'ИИ', 'Минный дрон': 'Миндрон', 'Андроид-командир': 'Командир', 'Ионная пушка': 'Ионка', 'Дрон-снабженец': 'Снабдрон', 'Орбитальная пушка': 'Орбиталка', 'Киберснайпер': 'Киберснайп.',
+  'Repeating Crossbow': 'Rep. Crossbow', 'Heavy Machine Gun': 'Heavy MG', 'Drone Operator': 'Drone Op.', 'Self-propelled Gun': 'SP Gun', 'Plasma Grenadier': 'Plasma Gren.', 'Android Commander': 'Commander', 'Standard Bearer': 'Banner' };
+function shortName(u) { const n = Tx(u.name); return SHORT[n] || n }

@@ -67,8 +67,10 @@ cv.addEventListener('pointerup', () => { if (!document.fullscreenElement && matc
 // ---------- старт ----------
 readSettings(); ROOT = loadSave(); if (ROOT) { SAVE = ROOT.profiles[ROOT.last]; setEra(ROOT.lastEra); writeSave() } else setEra('med'); resize();
 const IMG_LIST = [['menu', 'assets/img/ui/menu.jpg'], ['shop', 'assets/img/ui/shop.jpg'], ['loadout', 'assets/img/ui/loadout.jpg']];
-for (let n = 1; n <= 10; n++) { if (n !== 3) IMG_LIST.push(['level' + n, 'assets/img/levels/level' + n + '.jpg']); IMG_LIST.push(['med' + n, 'assets/img/med/level' + n + '.jpg']) }
-loadImages(IMG_LIST, p => { loadP = p }, () => { setTimeout(() => { scr = 'menu'; menuT = 0 }, 300) });
+// картинки уровней: сначала текущая эпоха и обложки эпох, остальное — в фоне
+const ERA_IMG = { ww2: n => n === 3 ? null : ['level' + n, 'assets/img/levels/level' + n + '.jpg'], med: n => ['med' + n, 'assets/img/med/level' + n + '.jpg'], now: n => ['now' + n, 'assets/img/now/level' + n + '.jpg'], fut: n => ['fut' + n, 'assets/img/fut/level' + n + '.jpg'] };
+const LATER = []; for (const e in ERA_IMG) for (let n = 1; n <= 10; n++) { const it = ERA_IMG[e](n); if (it) (n === 1 || e === ERA ? IMG_LIST : LATER).push(it) }
+loadImages(IMG_LIST, p => { loadP = p }, () => { setTimeout(() => { scr = 'menu'; menuT = 0 }, 300); loadImages(LATER, null, () => { }) });
 let last = performance.now();
 function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; try { update(dt); render(dt) } catch (err) { console.error(err) } requestAnimationFrame(frame) }
 requestAnimationFrame(frame);

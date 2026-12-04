@@ -31,9 +31,18 @@ function brass(t, f, d, g, dest) {
 const mf = m => 440 * Math.pow(2, (m - 69) / 12); const lastS = {};
 function sfx(n) {
   if (!A.ctx || !A.sfx || A.ctx.state !== 'running') return; const t = A.ctx.currentTime;
-  const thr = { bow: .05, xbow: .05, knife: .04, sling: .05, mg: .045, rifle: .05, smg: .04, die: .05, drop: .05, click: .05, splat: .06, pickup: .04, expl: .08, flame: .3, heal: .3 }[n] || .02;
+  const thr = { ar: .12, laser: .06, pulse: .05, plasma: .1, rail: .1, ion: .2, heli: .5, hum: .5, bow: .05, xbow: .05, knife: .04, sling: .05, mg: .045, rifle: .05, smg: .04, die: .05, drop: .05, click: .05, splat: .06, pickup: .04, expl: .08, flame: .3, heal: .3 }[n] || .02;
   if (lastS[n] && t - lastS[n] < thr) return; lastS[n] = t;
   switch (n) {
+    case 'ar': for (let i = 0; i < 3; i++) { nb(t + i * .07, .06, 'bandpass', 1700 + i * 100, .8, .5); tone(t + i * .07, 170, .05, 'sine', .3, null, 60) } break;
+    case 'laser': tone(t, 1500 + Math.random() * 200, .16, 'sawtooth', .1, null, 260); tone(t, 3000, .07, 'sine', .07, null, 900); break;
+    case 'pulse': tone(t, 950 + Math.random() * 150, .06, 'square', .06, null, 380); break;
+    case 'plasma': tone(t, 320, .28, 'sawtooth', .16, null, 70); nb(t, .22, 'lowpass', 900, 1, .25); tone(t, 1200, .1, 'sine', .08, null, 200); break;
+    case 'rail': tone(t, 400, .14, 'sine', .08, null, 2600); nb(t + .12, .1, 'highpass', 2600, .7, .55); tone(t + .12, 150, .25, 'square', .12, null, 50); nb(t + .12, .3, 'bandpass', 900, .8, .2, A.delay); break;
+    case 'ion': tone(t, 140, .55, 'sawtooth', .22, null, 40); nb(t, .45, 'bandpass', 700, .6, .35, null, 180); tone(t, 2200, .2, 'sine', .06, null, 300); break;
+    case 'heli': for (let i = 0; i < 10; i++) nb(t + i * .075, .05, 'lowpass', 380, 1, .28); break;
+    case 'hum': tone(t, 70, 1.2, 'sawtooth', .14, null, 150); tone(t, 140, 1.2, 'sine', .1, null, 300); break;
+    case 'atgm': nb(t, .2, 'highpass', 1500, .7, .4); nb(t + .05, .6, 'bandpass', 700, .6, .4, null, 2600); break;
     case 'bow': tone(t, 210 + Math.random() * 30, .16, 'triangle', .22, null, 120); nb(t + .01, .12, 'bandpass', 2600, 1.4, .22, null, 900); break;
     case 'xbow': nb(t, .05, 'highpass', 2200, .8, .45); tone(t, 140, .12, 'square', .08, null, 70); nb(t + .02, .14, 'bandpass', 1800, 1.2, .2, null, 700); break;
     case 'knife': nb(t, .09, 'bandpass', 3200 + Math.random() * 600, 2, .22, null, 1400); break;
