@@ -74,7 +74,7 @@ function drawDiff() {
 // ---------- выбор эпохи ----------
 function eraRect(i) { const top = 118 + SAFE, h = (VH - top - 96) / 4; return [54, top + i * h, 666, top + (i + 1) * h - 16] }
 function drawEra() {
-  bgImage(null); drawSpiral(ctx); backBtn(() => { scr = 'diff' }, '← Сложность'); medalsPill(668, 52 + SAFE); title('Эпохи', 380, 52 + SAFE, 52, K, 220);
+  bgImage(null); drawSpiral(ctx); backBtn(() => { scr = 'diff' }, '← Сложность'); medalsPill(668, 52 + SAFE); title('Главы войны', 400, 52 + SAFE, 50, K, 260);
   text(Tx(DIFF[SAVE.diff].name), 60, VH - 52, 24, SAVE.diff === 'war' ? RED : SAVE.diff === 'mid' ? AMBER : GREEN, 'left', 300);
   smallBtn([468, VH - 74, 668, VH - 30], '🛒 Магазин', K, () => { scr = 'shop' }, 22);
   ERA_LIST.forEach((E, i) => {
@@ -109,16 +109,17 @@ function openLevel(n) { selLevel = n; if (n >= 3) { const av = unitsFor(n); squa
 // ---------- отряд (с 3-го уровня) ----------
 const SLOT_X = [139, 263, 388, 512, 636];
 function drawLoadout() {
-  bgImage('loadout', 'top'); const L = LEVELS[selLevel]; backBtn(() => { scr = 'levels' });
-  mbox([222, 22 + SAFE, 668, 82 + SAFE], K, 3, 'rgba(255,255,255,.95)', 4); title(Tx('Ур. ') + selLevel + ' · ' + Tx(L.name), 445, 52 + SAFE, 40, K, 420);
+  bgImage('loadout', 'top'); const L = LEVELS[selLevel], EM = MODE && MODE.type === 'endless'; backBtn(() => { scr = EM ? 'endless' : 'levels' });
+  mbox([222, 22 + SAFE, 668, 82 + SAFE], K, 3, 'rgba(255,255,255,.95)', 4); title(EM ? Tx('Бесконечный бой') + ' · ' + Tx(eraName()) : Tx('Ур. ') + selLevel + ' · ' + Tx(L.name), 445, 52 + SAFE, 40, K, 420);
   mbox([52, 458, 668, 556], INK, 2.5, 'rgba(255,255,255,.93)', 6);
+  if (EM) { text('Волны без конца · каждые 5 волн — босс', 360, 482, 24, RED, 'center', 590); text(Tx('Все враги эпохи. Карта: ') + Tx(L.name), 360, 512, 22, K, 'center', 590) } else {
   text(Tx('Босс: ') + Tx(BOSSES[L.boss].name) + Tx('  ·  Волн: ') + L.waves, 360, 482, 24, RED, 'center', 590);
-  text((L.newE ? Tx('Новый враг: ') + Tx(ENEMIES[L.newE].name) : Tx('Враги: пехота')) + (L.weather && !WEATHER[L.weather].cosmetic ? Tx('  ·  Погода: ') + Tx(WEATHER[L.weather].name) : ''), 360, 512, 22, K, 'center', 590);
-  text(Tx('Улучшение бойцов до ') + ROMAN[maxUnitLv(selLevel)] + Tx(' уровня  ·  выбери до 5 бойцов'), 360, 540, 20, GREY, 'center', 590);
+  if (MODE && MODE.type === 'chal') text(Tx('ИСПЫТАНИЕ: ') + CHALS[MODE.id].name(), 360, 512, 23, RED, 'center', 590); else text((L.newE ? Tx('Новый враг: ') + Tx(ENEMIES[L.newE].name) : Tx('Враги: пехота')) + (L.weather && !WEATHER[L.weather].cosmetic ? Tx('  ·  Погода: ') + Tx(WEATHER[L.weather].name) : ''), 360, 512, 22, K, 'center', 590) }
+  text(heroOwned() ? Tx('+ герой бесплатно: ') + Tx(UNITS.hero.name) + Tx('  ·  выбери до 5 бойцов') : Tx('Улучшение бойцов до ') + ROMAN[EM ? 4 : maxUnitLv(selLevel)] + Tx(' уровня  ·  выбери до 5 бойцов'), 360, 540, 20, heroOwned() ? GOLD : GREY, 'center', 590);
   for (let i = 0; i < 5; i++) { const x = SLOT_X[i], y = 638, r = [x - 50, y - 56, x + 50, y + 56]; const k = squadSel[i];
     if (k) { ctx.fillStyle = 'rgba(255,245,209,.85)'; ctx.fillRect(r[0] + 2, r[1] + 2, 96, 108); const f = unitFig(k, 1), s = Math.min(1, 88 / f.bw, 68 / f.bh); drawFig(ctx, f, x - f.cx * s, y + 32, false, s, i * 3, .5); text(Tx(UNITS[k].name), x, y + 46, 15, K, 'center', 94); addUI(r, () => { unitInfo = k }) }
     else text('+', x, y, 40, GREY, 'center') }
-  const av = unitsFor(selLevel); text('Нажми на бойца — посмотри, кто он, и возьми в отряд', 360, 712, 21, GREY, 'center', 610);
+  const av = loadoutUnits(selLevel); text('Нажми на бойца — посмотри, кто он, и возьми в отряд', 360, 712, 21, GREY, 'center', 610);
   av.forEach((k, i) => { const c = i % 5, row = Math.floor(i / 5), r = [52 + c * 124, 734 + row * 106, 169 + c * 124, 834 + row * 106], on = squadSel.includes(k), u = UNITS[k], nw = u.from === selLevel;
     mbox(r, on ? AMBER : K, on ? 4 : 2.5, on ? '#fff5d1' : 'rgba(255,255,255,.9)', i * 7 + 3); const f = unitFig(k, 1), s = Math.min(.9, 100 / f.bw, 52 / f.bh); drawFig(ctx, f, (r[0] + r[2]) / 2 - f.cx * s, r[1] + 66, false, s, i, .4);
     text(shortName(u), (r[0] + r[2]) / 2, r[1] + 13, 15, K, 'center', 110); dropIcon(r[0] + 14, r[3] - 15, .6); text(u.cost, r[0] + 24, r[3] - 14, 18, K); if (u.air) text('✈', r[2] - 8, r[3] - 14, 16, INK, 'right');
@@ -149,9 +150,10 @@ function drawUnitInfo() {
 // ---------- магазин ----------
 function drawShop() {
   bgImage('shop', 'top'); backBtn(() => { scr = SAVE ? 'levels' : 'menu' }); medalsPill(668, 52 + SAFE);
-  title('Магазин', 360, 520, 60, K, 400, -.02); text(Tx('Медали дают за победы и звёзды') + ' · ' + Tx('предел ') + shopCap() + '/8', 360, 566, 22, GREY, 'center', 600);
-  const rowH = clamp((VH - 600 - 40) / SHOP.length, 84, 110);
-  SHOP.forEach((it, i) => { const y = 594 + i * rowH, r = [52, y, 668, y + rowH - 8], lv = shopLv(it.id), locked = it.from && maxUnlocked() < it.from, my = y + (rowH - 8) / 2;
+  title('Магазин', 360, 470, 56, K, 400, -.02); drawShopTabs(); if (shopTab === 1) return drawShopHeroes();
+  text(Tx('Медали дают за победы и звёзды') + ' · ' + Tx('предел ') + shopCap() + '/8', 360, 534, 20, GREY, 'center', 600);
+  const rowH = clamp((VH - 560 - 30) / SHOP.length, 84, 110);
+  SHOP.forEach((it, i) => { const y = 556 + i * rowH, r = [52, y, 668, y + rowH - 8], lv = shopLv(it.id), locked = it.from && maxUnlocked() < it.from, my = y + (rowH - 8) / 2;
     ctx.globalAlpha = locked ? .5 : 1; mbox(r, K, 2.5, 'rgba(255,255,255,.93)', i * 13 + 2); text(Tx(it.name), 66, my - 14, 25, K, 'left', 310); text(Tx(it.desc), 66, my + 16, 19, GREY, 'left', 320);
     const cap = Math.min(it.max, shopCap()); for (let j = 0; j < it.max; j++) { ctx.strokeStyle = j < cap ? K : '#bbb'; ctx.lineWidth = 2; ctx.strokeRect(386 + j * 14, my - 24, 10, 10); if (j < lv) { ctx.fillStyle = GREEN; ctx.fillRect(388 + j * 14, my - 22, 6, 6) } }
     const br = [506, my - 26, 656, my + 26];
@@ -182,26 +184,29 @@ function drawPause() {
   bigBtn([170, 545, 550, 625], Tx('Музыка: ') + Tx(A.music ? 'вкл' : 'выкл'), K, () => { A.music = !A.music; writeSettings() }, 36);
   bigBtn([170, 640, 550, 720], Tx('Звуки: ') + Tx(A.sfx ? 'вкл' : 'выкл'), K, () => { A.sfx = !A.sfx; writeSettings(); if (!A.sfx) { scribble(false); engine(false) } }, 36);
   bigBtn([170, 735, 550, 815], 'Заново', RED, () => restartLevel(), 40);
-  bigBtn([170, 830, 550, 910], 'Выйти к уровням', K, () => { ambStop(); scr = 'levels'; G = null }, 36);
-  text(Tx(DIFF[SAVE.diff].name) + ' · ' + Tx(eraName()) + Tx(' · уровень ') + G.n, 360, 950, 22, GREY, 'center', 480) });
+  bigBtn([170, 830, 550, 910], MODE && MODE.type !== 'chal' ? 'Выйти' : 'Выйти к уровням', K, () => backFromBattle(), 36);
+  text(Tx(DIFF[SAVE.diff].name) + ' · ' + Tx(eraName()) + (G.endless ? Tx(' · бесконечный') : Tx(' · уровень ') + G.n), 360, 950, 22, GREY, 'center', 480) });
 }
 function restartLevel() { const n = G.n, sq = G.squad; ambStop(); startLevel(n, sq); if (G.phase === 'intro') { G.phase = 'play'; G.introT = 99 } }
 function drawWin() {
+  if (G.result && G.result.daily) return drawDailyWin();
   ui = []; cover(); withCenter(() => { const r = G.result; mbox([70, 300, 650, 1010], GREEN, 4, '#fff', 5);
   title(G.n === 10 ? ({ ww2: 'ПОБЕДА В ВОЙНЕ!', fut: 'ИГРА ПРОЙДЕНА!' }[ERA] || 'ЭПОХА ПРОЙДЕНА!') : 'ПОБЕДА!', 360, 375, 86, GREEN, 520, -.03);
   for (let i = 0; i < 3; i++) star(250 + i * 110, 490, 40, i < r.stars);
   text(Tx(ERA === 'med' ? 'Замок устоял! HP ' : 'База устояла! HP ') + G.hp + '/' + G.maxHp, 360, 575, 30, K, 'center');
   medalIcon(290, 630, 1.4); text('+' + r.medals + (r.first ? Tx(' (первая победа!)') : ''), 320, 632, 30, K, 'left', 300);
+  if (r.chal) text(r.chalOk ? Tx('Испытание пройдено! ') + (r.chalMedals ? '+' + r.chalMedals + Tx(' медалей') : '✓') : Tx('Испытание провалено: ') + CHALS[r.chal].name(), 360, 685, 26, r.chalOk ? GREEN : RED, 'center', 540); else
   if (G.n < 10) text(Tx('Открыт уровень ') + (G.n + 1) + ': ' + Tx(LEVELS[G.n + 1].name), 360, 685, 24, INK, 'center', 520); else if (r.newEra) text(Tx('Открыта новая эпоха: ') + Tx(eraName(r.newEra)) + '!', 360, 685, 26, RED, 'center', 540); else text('Все 10 уровней пройдены. Ты — настоящий командир!', 360, 685, 22, INK, 'center', 520);
   if (G.n === 10) bigBtn([170, 725, 550, 805], r.newEra ? 'НОВАЯ ЭПОХА ▶' : 'К ЭПОХАМ', r.newEra ? RED : GREEN, () => { ambStop(); G = null; scr = 'era' }, 40);
-  if (G.n < 10) bigBtn([170, 725, 550, 805], 'ДАЛЬШЕ ▶', GREEN, () => { ambStop(); const n = G.n + 1; G = null; openLevel(n) }, 46);
-  const ny = true; bigBtn([170, ny ? 820 : 740, 550, ny ? 892 : 812], 'К УРОВНЯМ', K, () => { ambStop(); G = null; scr = 'levels' }, 38);
+  if (G.n < 10) bigBtn([170, 725, 550, 805], 'ДАЛЬШЕ ▶', GREEN, () => { ambStop(); const n = G.n + 1; G = null; MODE = null; openLevel(n) }, 46);
+  const ny = true; bigBtn([170, ny ? 820 : 740, 550, ny ? 892 : 812], 'К УРОВНЯМ', K, () => backFromBattle(), 38);
   bigBtn([170, ny ? 907 : 827, 550, ny ? 979 : 899], 'ЕЩЁ РАЗ', K, () => restartLevel(), 38) });
 }
 function drawLose() {
+  if (G.endless && G.result) return drawEndlessLose();
   ui = []; cover(); withCenter(() => { mbox([80, 360, 640, 920], RED, 4, '#fff', 5); title('ПОРАЖЕНИЕ', 360, 440, 86, RED, 500, -.03);
   text(G.loseWhy || (ERA === 'med' ? 'Замок пал…' : 'База пала…'), 360, 540, 30, K, 'center', 520); text('Попробуй других бойцов или прокачку в магазине', 360, 590, 22, GREY, 'center', 500);
   bigBtn([170, 650, 550, 730], 'ЗАНОВО', RED, () => restartLevel(), 46);
-  bigBtn([170, 750, 550, 822], 'К УРОВНЯМ', K, () => { ambStop(); G = null; scr = 'levels' }, 38);
-  bigBtn([170, 837, 550, 900], 'МАГАЗИН', K, () => { ambStop(); G = null; scr = 'shop' }, 34) });
+  bigBtn([170, 750, 550, 822], MODE && MODE.type === 'daily' ? 'НАЗАД' : 'К УРОВНЯМ', K, () => backFromBattle(), 38);
+  bigBtn([170, 837, 550, 900], 'МАГАЗИН', K, () => { ambStop(); G = null; scr = 'shop'; shopTab = 0 }, 34) });
 }

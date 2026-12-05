@@ -37,6 +37,9 @@ function render(dt) {
     case 'levels': drawLevels(); break;
     case 'loadout': drawLoadout(); break;
     case 'shop': drawShop(); break;
+    case 'endless': drawEndless(); break;
+    case 'daily': drawDaily(); break;
+    case 'album': drawAlbum(); break;
     case 'battle': if (G) battleRender(); break;
     case 'trailer': if (TR) drawTrailer(); break;
   }
@@ -50,6 +53,7 @@ cv.addEventListener('pointerdown', e => {
   for (let i = ui.length - 1; i >= 0; i--) { const u = ui[i]; if (inR(p, u.r)) { if (!(scr === 'battle' && G && G.phase === 'intro') && scr !== 'trailer') sfx('click'); u.fn(); return } }
   if (scr !== 'battle' || !G || G.phase !== 'play') return;
   if (p[1] > 100 && p[1] < 1118 + DY) {
+    if (G.aim === 'blot') { useBlot(p); return }
     if (collectAt(p, 42)) return;
     pdown = true; try { cv.setPointerCapture(e.pointerId) } catch (_) { }
     if (G.sel) { dragging = true; G.ghost = ghostAt(p) }

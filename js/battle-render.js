@@ -129,7 +129,9 @@ function popupRects(t) { let y = t.y - 128; if (y < 110 + SAFE) y = t.y + 16; co
 function drawPopup() {
   const t = G.popup; if (!t || G.phase !== 'play') return; const st = unitStats(t.k, t.lv); if (st.r && st.r < 1000) drawRange(t.x, t.y - 20, st.r * (UNITS[t.k].support ? 1 : weatherMod('rng')), K); const R = popupRects(t);
   text(Tx(UNITS[t.k].name) + ' ' + ROMAN[t.lv] + (t.kills ? ' · ✝' + t.kills : ''), R.up[0] + 76, R.up[1] - 14, 20, K, 'center', 300);
-  if (t.lv < G.maxLv) { const c = upCost(t.k, t.lv), can = G.ink >= c; mbox(R.up, can ? GREEN : GREY, 3, '#fff', 3); text('▲ ' + ROMAN[t.lv + 1], R.up[0] + 36, R.up[1] + 19, 22, can ? GREEN : GREY, 'center'); dropIcon(R.up[0] + 16, R.up[1] + 41, .65); text(c, R.up[0] + 44, R.up[1] + 42, 22, can ? K : GREY, 'center'); addUI(R.up, () => upgrade(t)) }
+  drawUnitStats(t);
+  if (t.k === 'hero') { mbox(R.up, GOLD, 2.5, '#fff', 3); text('ГЕРОЙ', R.up[0] + 36, R.up[1] + 29, 19, GOLD, 'center', 66) }
+  else if (t.lv < G.maxLv) { const c = upCost(t.k, t.lv), can = G.ink >= c; mbox(R.up, can ? GREEN : GREY, 3, '#fff', 3); text('▲ ' + ROMAN[t.lv + 1], R.up[0] + 36, R.up[1] + 19, 22, can ? GREEN : GREY, 'center'); dropIcon(R.up[0] + 16, R.up[1] + 41, .65); text(c, R.up[0] + 44, R.up[1] + 42, 22, can ? K : GREY, 'center'); addUI(R.up, () => upgrade(t)) }
   else { mbox(R.up, GREY, 2.5, '#fff', 3); text(t.lv >= 4 ? 'МАКС' : Tx('макс ') + ROMAN[t.lv], R.up[0] + 36, R.up[1] + 29, 19, GREY, 'center', 66) }
   mbox(R.del, RED, 3, '#fff', 4); text('✕ стереть', R.del[0] + 36, R.del[1] + 19, 17, RED, 'center'); text('+' + Math.floor(t.spent / 2), R.del[0] + 46, R.del[1] + 42, 22, K, 'center'); dropIcon(R.del[0] + 18, R.del[1] + 41, .65); addUI(R.del, () => erase(t))
 }
@@ -137,7 +139,7 @@ function drawHUD() {
   if (G.lv.noBase) { ctx.fillStyle = 'rgba(255,255,255,.82)'; ctx.fillRect(20, 26, 680, G.enemies.some(e => e.boss) ? 112 : 64) }
   ctx.textBaseline = 'middle'; let x = 44; const s1 = 'HP: ' + G.hp + '/' + G.maxHp; text(s1, x, 58, 29, G.hp <= G.maxHp / 4 ? RED : K); ctx.font = '29px ' + FN; x += ctx.measureText(s1).width + 18; heart(x, 57, 1.1, G.hp < G.maxHp); x += 28;
   const s2 = Tx('ЧЕРНИЛА: '); text(s2, x, 58, 29); ctx.font = '29px ' + FN; x += ctx.measureText(s2).width; const b = 1 + G.inkBump * .25; ctx.save(); ctx.translate(x, 58); ctx.scale(b, b); text(Math.round(G.inkShown), 0, 0, 29, INK); ctx.restore();
-  ctx.font = '29px ' + FN; x += ctx.measureText(String(Math.round(G.inkShown))).width * b + 16; G.inkIcon = [x, 56]; dropIcon(x, 56, 1); x += 26; text(Tx('ВОЛНА ') + G.wave + '/' + G.waves.length, x, 58, 29, K, 'left', 625 - x);
+  ctx.font = '29px ' + FN; x += ctx.measureText(String(Math.round(G.inkShown))).width * b + 16; G.inkIcon = [x, 56]; dropIcon(x, 56, 1); x += 26; text(Tx('ВОЛНА ') + G.wave + (G.endless ? ' · ∞' : '/' + G.waves.length), x, 58, 29, K, 'left', 625 - x);
   const pr = [640, 26, 700, 86]; mbox(pr, K, 3.2, 'rgba(255,255,255,.6)', 7); ctx.fillStyle = K; ctx.fillRect(658, 41, 8, 30); ctx.fillRect(674, 41, 8, 30); addUI(pr, () => { if (G.phase === 'play') { G.phase = 'pause'; G.popup = null; G.sel = null } });
   bgStroke(ctx, [[24, 94], [230, 95], [460, 93], [622, 95]], K, 3, 4, 1);
   const wd = WEATHER[G.weather]; if (wd && G.w > 0 && !wd.cosmetic) { ctx.globalAlpha = .5 + .5 * G.w; mbox([598, 102, 700, 138], INK, 2, 'rgba(255,255,255,.85)', 5); text(wd.icon + ' ' + Math.round(G.w * 100) + '%', 649, 121, 20, INK, 'center', 96); ctx.globalAlpha = 1 }
@@ -148,11 +150,11 @@ function drawBottom() {
 }
 function drawBottomInner() {
   bgStroke(ctx, [[306, 1120], [540, 1118], [714, 1119]], K, 3, 5, 1); bgStroke(ctx, [[306, 1120], [307, 1200], [306, 1276]], K, 3, 6, 1);
-  const br = [44, 1138, 296, 1236];
-  if (!G.waveRun && G.wave < G.waves.length && G.endT <= 0) { const pulse = 1 + Math.sin(T * 5) * .03; ctx.save(); ctx.translate(170, 1187); ctx.scale(pulse, pulse); ctx.translate(-170, -1187);
-    mbox(br, K, 4, 'rgba(255,255,255,.75)', 9); mbox([50, 1144, 290, 1230], K, 1.8, null, 12); fitF(Tx('НАЧАТЬ ВОЛНУ!'), 220, 44, TF, '700'); ctx.textAlign = 'center'; ctx.fillStyle = K; ctx.fillText(Tx('НАЧАТЬ ВОЛНУ!'), 170, 1190); ctx.restore(); addUI(br, startWave) }
-  else if (G.waveRun) { mbox(br, K, 3.5, 'rgba(255,255,255,.65)', 9); const sl = (G.spd > 1 ? '▶▶' : '▶') + Tx(' СКОРОСТЬ ×') + G.spd; fitF(sl, 220, 42, TF, '700'); ctx.textAlign = 'center'; ctx.fillStyle = G.spd > 1 ? RED : K; ctx.fillText(sl, 170, 1190); addUI(br, () => { G.spd = G.spd > 1 ? 1 : 2 }) }
-  { const hs = Tx(G.waveRun ? 'Тапай по каплям чернил на карте!' : 'Нажми на бойца — улучшить/стереть'); fitF(hs, 250, 19, FN); ctx.textAlign = 'center'; ctx.fillStyle = GREY; ctx.fillText(hs, 170, 1260) }
+  const sk = hasSkills(), br = sk ? [44, 1132, 296, 1196] : [44, 1138, 296, 1236], bc = (br[1] + br[3]) / 2;
+  if (!G.waveRun && G.wave < G.waves.length && G.endT <= 0) { const pulse = 1 + Math.sin(T * 5) * .03; ctx.save(); ctx.translate(170, bc); ctx.scale(pulse, pulse); ctx.translate(-170, -bc);
+    mbox(br, K, 4, 'rgba(255,255,255,.75)', 9); mbox([br[0] + 6, br[1] + 6, br[2] - 6, br[3] - 6], K, 1.8, null, 12); fitF(Tx('НАЧАТЬ ВОЛНУ!'), 220, sk ? 38 : 44, TF, '700'); ctx.textAlign = 'center'; ctx.fillStyle = K; ctx.fillText(Tx('НАЧАТЬ ВОЛНУ!'), 170, bc + 3); ctx.restore(); addUI(br, startWave) }
+  else if (G.waveRun) { mbox(br, K, 3.5, 'rgba(255,255,255,.65)', 9); const sl = (G.spd > 1 ? '▶▶' : '▶') + Tx(' СКОРОСТЬ ×') + G.spd; fitF(sl, 220, sk ? 36 : 42, TF, '700'); ctx.textAlign = 'center'; ctx.fillStyle = G.spd > 1 ? RED : K; ctx.fillText(sl, 170, bc + 3); addUI(br, () => { G.spd = G.spd > 1 ? 1 : 2 }) }
+  if (sk) drawSkills(); else { const hs = Tx(G.waveRun ? 'Тапай по каплям чернил на карте!' : 'Нажми на бойца — улучшить/стереть'); fitF(hs, 250, 19, FN); ctx.textAlign = 'center'; ctx.fillStyle = GREY; ctx.fillText(hs, 170, 1260) }
   slotLayout().forEach((r, i) => { const k = G.squad[i], u = UNITS[k], on = G.sel === k, rich = G.ink >= u.cost, w = r[2] - r[0];
     ctx.globalAlpha = rich || on ? 1 : .4; mbox(r, on ? AMBER : K, on ? 4.5 : 3, on ? '#fff5d1' : 'rgba(255,255,255,.75)', 20 + i);
     const nm = shortName(u); fitF(nm, w - 6, 16, FN); ctx.textAlign = 'center'; ctx.fillStyle = K; ctx.fillText(nm, (r[0] + r[2]) / 2, r[1] + 14);
@@ -193,7 +195,7 @@ function battleRender() {
   ctx.setTransform(DPR * SC, 0, 0, DPR * SC, DPR * (OX + sx * SC), DPR * (OY + sy * SC)); ctx.textBaseline = 'middle'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   if (G.phase === 'tut') { drawWeather(); drawTutorial(); return }
   if (G.phase === 'intro') { drawWeather(); drawIntro(); return }
-  drawGround(); drawBase();
+  drawGround(); if (G.blots) drawBlots(); drawBase();
   const ents = G.towers.map(o => ({ y: o.y, t: 1, o })).concat(G.enemies.filter(e => !e.air).map(o => ({ y: o.y, t: 0, o }))).sort((a, b) => a.y - b.y);
   for (const e of ents) e.t ? drawTower(e.o) : drawEnemy(e.o);
   drawFx(); for (const e of G.enemies) if (e.air) drawEnemy(e);

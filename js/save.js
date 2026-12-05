@@ -17,7 +17,7 @@ let SAVE = null;   // текущий профиль; SAVE.unlocked/stars/cleared
 function newEraProg() { return { unlocked: 1, stars: {}, cleared: {}, squad: [] } }
 function newProfile(diff) { const eras = {}; ERA_IDS.forEach(e => eras[e] = newEraProg()); return { diff, medals: 0, shop: {}, seen: {}, eras, created: Date.now() } }
 function fixProfile(p, diff) {
-  p.diff = diff; p.medals = Math.max(0, p.medals | 0); p.shop = p.shop || {}; p.seen = p.seen || {}; p.eras = p.eras || {};
+  p.diff = diff; p.medals = Math.max(0, p.medals | 0); p.shop = p.shop || {}; p.seen = p.seen || {}; p.eras = p.eras || {}; for (const k of ['chal', 'heroes', 'chests', 'mapSeen', 'daily', 'login']) p[k] = p[k] && typeof p[k] === 'object' ? p[k] : {}; p.heroTok = p.heroTok | 0;
   for (const e of ERA_IDS) { const q = p.eras[e] = p.eras[e] || newEraProg(); q.unlocked = clamp(q.unlocked | 0 || 1, 1, 10); q.stars = q.stars || {}; q.cleared = q.cleared || {}; q.squad = Array.isArray(q.squad) ? q.squad.filter(k => UNITS[k]) : [] }
   for (const k of ['unlocked', 'stars', 'cleared', 'squad']) Object.defineProperty(p, k, { get() { return p.eras[ERA][k] }, set(v) { p.eras[ERA][k] = v }, enumerable: false, configurable: true });
   return p

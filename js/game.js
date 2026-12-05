@@ -79,7 +79,7 @@ function endIntro() { G.phase = 'play'; G.introT = 99; scribble(false); showBann
 function showBanner(text, col, sub, dur) { G.banner = { text, col: col || K, sub, t: 0, dur: dur || 2 } }
 function startWave() {
   if (G.waveRun || G.wave >= G.waves.length || G.phase !== 'play') return; G.queue = G.waves[G.wave].slice(); G.wave++; G.waveT = 0; G.waveRun = true; G.popup = null;
-  showBanner(Tx('ВОЛНА ') + G.wave, K, G.wave === G.waves.length ? Tx('Готовься — идёт босс: ') + Tx(BOSSES[G.lv.boss].name) + '!' : null); sfx('bugle');
+  showBanner(Tx('ВОЛНА ') + G.wave, K, G.endless ? (G.wave % 5 ? null : Tx('Идёт босс!')) : G.wave === G.waves.length ? Tx('Готовься — идёт босс: ') + Tx(BOSSES[G.lv.boss].name) + '!' : null); sfx('bugle');
   const bm = shopLv('bmine'); for (let i = 0; i < bm; i++) { const d = G.PL - 90 - i * 55; if (d > 0) { const p = pathAt(d); G.mines.push({ x: p[0], y: p[1], d, dmg: 150, aoe: 55, own: null }) } }
 }
 // ---------- враги ----------
@@ -217,7 +217,7 @@ function battleUpdate(rdt) {
   if (g.phase === 'intro') { g.introT += rdt; scribble(g.introT < 5.6 && !(g.introT > 3.4 && g.introT < 3.8)); if (g.introT > 6.2) endIntro(); updateWeather(rdt); return }
   if (g.phase === 'tut') { scribble(false); return }
   if (g.phase !== 'play') { scribble(false); engine(false); if (g.phase !== 'pause') stepFx(rdt); return }
-  const dt = rdt * g.spd; g.time += dt; updateWeather(dt); ambTick(rdt, true);
+  const dt = rdt * g.spd; g.time += dt; if (g.skills) extrasTick(g, dt); updateWeather(dt); ambTick(rdt, true);
   g.inkShown += (g.ink - g.inkShown) * Math.min(1, rdt * 10); g.inkBump = Math.max(0, g.inkBump - rdt * 3); g.baseShake = Math.max(0, g.baseShake - rdt); g.flash = Math.max(0, g.flash - rdt);
   // ауры поддержки
   for (const t of g.towers) { t.rateMul = 1; t.dmgMul = 1 }
@@ -234,7 +234,7 @@ function battleUpdate(rdt) {
     if (e.burnT > 0) { e.burnT -= dt; hurt(e, e.burn * dt); if (Math.random() < dt * 8) part({ t: 'fire', x: e.x + rr(-6, 6), y: e.y - rr(10, 40), vx: 0, vy: -50, g: -10, r: rr(4, 7), life: .4 }); if (e.dead) continue }
     if (def.regen) e.hp = Math.min(e.max, e.hp + def.regen * dt);
     if (e.drop > 0) { e.drop -= dt; continue }
-    let sp = e.sp * esp * (e.aura ? 1.3 : 1); e.aura = false; if (!e.air) sp *= g.spf;
+    let sp = e.sp * esp * (e.aura ? 1.3 : 1) * (g.blots ? blotSlow(e) : 1); e.aura = false; if (!e.air) sp *= g.spf;
     e.d += sp * dt; e.ph += dt * e.sp * .13;
     if (e.air) {
       const u = Math.min(1, e.d / e.LA); e.x = lerp(e.A[0], e.B[0], u); e.y = lerp(e.A[1], e.B[1], u) + Math.sin(g.time * 2) * 4;
@@ -279,7 +279,7 @@ function battleUpdate(rdt) {
   const boss = g.enemies.find(e => e.boss); engine(!!boss && (ERA !== 'med' || (boss.veh && !boss.air)), boss && boss.air ? 'air' : 'ground');
   stepFx(dt);
   if (g.waveRun && !g.queue.length && !g.enemies.length) { g.waveRun = false; g.spd = 1;
-    if (g.wave >= g.waves.length) g.endT = 1.8; else { g.ink += 30; g.inkBump = 1; showBanner('ВОЛНА ПРОЙДЕНА!', GREEN, '+30 чернил', 2.2); sfx('clear') } }
+    if (g.endless) { g.waves.push(genEndless(g.wave + 1)); const bonus = 20 + g.wave; g.ink += bonus; g.inkBump = 1; showBanner(Tx('ВОЛНА ') + g.wave + Tx(' ОТБИТА!'), GREEN, '+' + bonus + Tx(' чернил'), 2.2); sfx('clear') } else if (g.wave >= g.waves.length) g.endT = 1.8; else { g.ink += 30; g.inkBump = 1; showBanner('ВОЛНА ПРОЙДЕНА!', GREEN, '+30 чернил', 2.2); sfx('clear') } }
   if (g.endT > 0) { g.endT -= rdt; if (g.endT <= 0) winLevel() }
   if (g.hp <= 0 && g.phase === 'play') loseLevel();
 }
