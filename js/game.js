@@ -65,7 +65,7 @@ function startLevel(n, squad) {
   const p = buildPath(pts), dc = diffCfg();
   G = Object.assign(p, {
     n, lv, squad: squad.slice(0, 5), towers: [], enemies: [], fx: [], ground: [], mines: [], waves: genWaves(n), wave: 0, waveRun: false, queue: [], waveT: 0, spd: 1,
-    ink: 120 + 12 * (n - 1) + 15 * shopLv('ink') + dc.ink, inkShown: 0, maxHp: 20 + 3 * shopLv('fort'), hp: 0, sel: null, ghost: null, popup: null, banner: null, endT: 0, baseShake: 0, inkBump: 0, shake: 0,
+    ink: 80 + 6 * (n - 1) + dc.ink, inkShown: 0, maxHp: 20 + 3 * shopLv('fort'), hp: 0, sel: null, ghost: null, popup: null, banner: null, endT: 0, baseShake: 0, inkBump: 0, shake: 0,
     picked: 0, loseWhy: '', phase: 'intro', introT: 0, time: 0, weather: lv.weather || null, w: 0, wPrev: 0, wp: [], flash: 0, bgunCool: 0, result: null, tutPages: null, tutI: 0,
     spf: clamp(p.PL / 2000, .5, 1.25), maxLv: maxUnitLv(n), inkIcon: [420, 58]
   });
@@ -84,8 +84,8 @@ function startWave() {
 }
 // ---------- враги ----------
 function spawn(ty, atD, boss) {
-  const d = enemyDef(ty), dc = diffCfg(), lvMul = 1 + .13 * (G.n - 1), hp = (boss ? d.hp * dc.boss : d.hp * lvMul * dc.hp) * eraHpm() * (G.lv.hpm || LV_HPM[G.n] || 1);
-  const e = { ty, hp, max: hp, sp: d.sp * (.95 + Math.random() * .1) * dc.sp, arm: d.arm + (boss ? 0 : Math.floor((G.n - 1) / 4)) + (dc.arm && G.n >= 3 ? dc.arm : 0), ink: Math.round(d.ink * dc.reward), dmg: d.dmg || 1, hy: d.hy, sc: d.sc, boss: !!boss, air: !!d.air, veh: !!d.veh,
+  const d = enemyDef(ty), dc = diffCfg(), lvMul = 1 + .13 * (G.n - 1), hp = boss ? d.hp * dc.boss * (1 + (eraHpm() - 1) * .5) * (BOSS_LV[G.n] || 1) : d.hp * lvMul * dc.hp * eraHpm() * (G.lv.hpm || 1) * (LV_HPM[G.n] || 1) * ((EARLY[SAVE ? SAVE.diff : 'easy'] || [])[G.n] || 1);
+  const e = { ty, hp, max: hp, sp: d.sp * (.95 + Math.random() * .1) * dc.sp, arm: d.arm + (boss ? 0 : Math.floor((G.n - 1) / 4)) + (dc.arm && G.n >= 3 ? dc.arm : 0), ink: Math.round(d.ink * dc.reward * (1 + .05 * shopLv('ink'))), dmg: d.dmg || 1, hy: d.hy, sc: d.sc, boss: !!boss, air: !!d.air, veh: !!d.veh,
     d: atD || 0, x: 0, y: 0, ph: Math.random() * 6, flip: false, seed: Math.random() * 100, cool: rr(1.5, 3), cool2: 4, burn: 0, burnT: 0, drop: 0, summoned: false };
   if (e.air) { e.A = [-110, 260 * G.M + rr(-40, 40)]; e.B = [G.baseC[0], G.baseC[1] - 30]; e.LA = Math.hypot(e.B[0] - e.A[0], e.B[1] - e.A[1]); e.x = e.A[0]; e.y = e.A[1]; e.flip = e.B[0] < e.A[0]; sfx(ERA === 'med' ? (d.veh ? 'bugle' : 'roar') : ERA === 'now' ? 'heli' : ERA === 'fut' ? 'hum' : 'plane') }
   else { const p = pathAt(e.d); e.x = p[0]; e.y = p[1] }

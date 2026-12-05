@@ -148,7 +148,7 @@ const NOW_LEVELS = [
     path: [[450, -40], [450, 140], [440, 260], [400, 450], [345, 640], [310, 800], [318, 950], [335, 1030]], base: { x: 345, y: 1108, s: 1 } },
   { n: 2, name: 'Трасса', img: 'now2', waves: 3, boss: 'n_truck', newE: 'moto', newU: [],
     path: [[380, -40], [380, 120], [320, 260], [400, 420], [330, 600], [362, 760], [330, 900], [372, 1000], [378, 1030]], base: { x: 385, y: 1108, s: 1 } },
-  { n: 3, name: 'Морской порт', img: 'now3', waves: 4, boss: 'n_cmdr', newE: 'shield', newU: ['grenadier', 'flamer'],
+  { n: 3, name: 'Морской порт', img: 'now3', hpm: .85, waves: 4, boss: 'n_cmdr', newE: 'shield', newU: ['grenadier', 'flamer'],
     path: [[500, -40], [495, 120], [470, 260], [380, 420], [332, 600], [345, 740], [385, 880], [390, 1030]], base: { x: 395, y: 1108, s: 1 } },
   { n: 4, name: 'Блокпост в пустыне', img: 'now4', weather: 'sand', waves: 4, boss: 'n_mlrs', newE: 'medic', newU: ['mortar', 'medic'],
     path: [[400, -40], [400, 140], [450, 300], [360, 460], [440, 620], [360, 780], [400, 920], [400, 1030]], base: { x: 405, y: 1108, s: 1 } },
@@ -160,9 +160,9 @@ const NOW_LEVELS = [
     path: [[360, -40], [352, 150], [375, 350], [382, 600], [360, 800], [400, 950], [402, 1030]], base: { x: 405, y: 1108, s: 1 } },
   { n: 8, name: 'Разрушенный город', img: 'now8', weather: 'smog', waves: 5, boss: 'n_chopper', newE: 'para', newU: ['atgun', 'supply'],
     path: [[352, -40], [350, 200], [322, 420], [380, 600], [332, 800], [362, 950], [362, 1030]], base: { x: 365, y: 1108, s: 1 } },
-  { n: 9, name: 'Аэродром', img: 'now9', weather: 'storm', waves: 5, boss: 'n_tos', newE: 'lighttank', newU: ['smg', 'howitzer'],
+  { n: 9, name: 'Аэродром', img: 'now9', hpm: .9, weather: 'storm', waves: 5, boss: 'n_tos', newE: 'lighttank', newU: ['smg', 'howitzer'],
     path: [[400, -40], [392, 130], [320, 280], [450, 440], [330, 600], [440, 760], [382, 900], [380, 1030]], base: { x: 385, y: 1108, s: 1 } },
-  { n: 10, name: 'Штаб', img: 'now10', hpm: .95, weather: 'night', waves: 5, boss: 'n_super', newE: 'elite', newU: ['elite', 'ourtank'], noBase: 1,
+  { n: 10, name: 'Штаб', img: 'now10', weather: 'night', waves: 5, boss: 'n_super', newE: 'elite', newU: ['elite', 'ourtank'], noBase: 1,
     path: [[365, 1330], [322, 1150], [428, 980], [332, 800], [410, 640], [380, 480], [384, 335]], base: { x: 384, y: 335, s: 1 } },
 ];
 const NOW_TUTORIALS = {

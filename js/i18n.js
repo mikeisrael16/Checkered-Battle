@@ -326,7 +326,7 @@ const EN_DICT = {
   'ИГРА ПРОЙДЕНА!': 'GAME COMPLETE!',
   'Открыта новая эпоха: ': 'New era unlocked: ',
   'Все бойцы +6% урона': 'All soldiers +6% damage',
-  '+15 чернил в начале боя': '+15 ink at battle start',
+  '+5% чернил за каждого врага': '+5% ink from every enemy',
   'Улучшения бойцов дешевле на 5%': 'Soldier upgrades 5% cheaper',
   '+3 к здоровью базы': '+3 base health',
   'Не подпускай к базе!': 'Keep it away from the base!',
