@@ -75,8 +75,7 @@ function drawDiff() {
 function eraRect(i) { const top = 118 + SAFE, h = (VH - top - 96) / 4; return [54, top + i * h, 666, top + (i + 1) * h - 16] }
 function drawEra() {
   bgImage(null); drawSpiral(ctx); backBtn(() => { scr = 'diff' }, '← Сложность'); medalsPill(668, 52 + SAFE); title('Главы войны', 400, 52 + SAFE, 50, K, 260);
-  text(Tx(DIFF[SAVE.diff].name), 60, VH - 52, 24, SAVE.diff === 'war' ? RED : SAVE.diff === 'mid' ? AMBER : GREEN, 'left', 300);
-  smallBtn([468, VH - 74, 668, VH - 30], '🛒 Магазин', K, () => { scr = 'shop' }, 22);
+  text(Tx(DIFF[SAVE.diff].name), 360, VH - 48, 24, SAVE.diff === 'war' ? RED : SAVE.diff === 'mid' ? AMBER : GREEN, 'center', 500);
   ERA_LIST.forEach((E, i) => {
     const r = eraRect(i), open = !E.soon && eraOpen(E.id), im = E.img && IMGS[E.img], h = r[3] - r[1], tw = Math.min(250, (h - 16) * .9);
     mbox(r, open ? K : GREY, open ? 3.5 : 2.5, open ? 'rgba(255,255,255,.95)' : 'rgba(255,255,255,.7)', i * 17 + 3);
@@ -126,7 +125,7 @@ function drawLoadout() {
     if (nw) { ctx.save(); ctx.translate(r[2] - 20, r[1] + 28); ctx.rotate(.3); text('NEW', 0, 0, 15, RED, 'center'); ctx.restore() }
     if (on) text('✓', r[0] + 12, r[1] + 32, 24, GREEN, 'center');
     addUI(r, () => { unitInfo = k; sfx('paper') }) });
-  text(Tx('В отряде: ') + squadSel.length + '/5', 60, VH - 74, 26, K);
+  text(Tx('В отряде: ') + squadSel.length + '/5', 70, VH - 74, 26, K);
   bigBtn([380, VH - 116, 668, VH - 34], 'В БОЙ! ▶', RED, () => { SAVE.squad = squadSel.slice(); writeSave(); startLevel(selLevel, squadSel) }, 48, !squadSel.length);
   if (unitInfo) drawUnitInfo();
 }
@@ -149,11 +148,11 @@ function drawUnitInfo() {
 }
 // ---------- магазин ----------
 function drawShop() {
-  bgImage('shop', 'top'); backBtn(() => { scr = SAVE ? 'levels' : 'menu' }); medalsPill(668, 52 + SAFE);
-  title('Магазин', 360, 470, 56, K, 400, -.02); drawShopTabs(); if (shopTab === 1) return drawShopHeroes();
-  text(Tx('Медали дают за победы и звёзды') + ' · ' + Tx('предел ') + shopCap() + '/8', 360, 534, 20, GREY, 'center', 600);
-  const rowH = clamp((VH - 560 - 30) / SHOP.length, 84, 110);
-  SHOP.forEach((it, i) => { const y = 556 + i * rowH, r = [52, y, 668, y + rowH - 8], lv = shopLv(it.id), locked = it.from && maxUnlocked() < it.from, my = y + (rowH - 8) / 2;
+  bgImage('shop', 'top'); backBtn(() => { scr = 'menu' }, '← Меню'); medalsPill(668, 52 + SAFE);
+  { ctx.font = '700 56px ' + TF; const mw = ctx.measureText(Tx('Магазин')).width + 30; ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillRect(360 - mw / 2, 444, mw, 48) } title('Магазин', 360, 468, 56, K, 400, -.02); drawShopTabs(); if (shopTab === 1) return drawShopHeroes();
+  text(Tx('Медали дают за победы и звёзды') + ' · ' + Tx('предел ') + shopCap() + '/8', 360, 554, 19, GREY, 'center', 600);
+  const rowH = clamp((VH - 576 - 24) / SHOP.length, 84, 110);
+  SHOP.forEach((it, i) => { const y = 576 + i * rowH, r = [52, y, 668, y + rowH - 8], lv = shopLv(it.id), locked = it.from && maxUnlocked() < it.from, my = y + (rowH - 8) / 2;
     ctx.globalAlpha = locked ? .5 : 1; mbox(r, K, 2.5, 'rgba(255,255,255,.93)', i * 13 + 2); text(Tx(it.name), 66, my - 14, 25, K, 'left', 310); text(Tx(it.desc), 66, my + 16, 19, GREY, 'left', 320);
     const cap = Math.min(it.max, shopCap()); for (let j = 0; j < it.max; j++) { ctx.strokeStyle = j < cap ? K : '#bbb'; ctx.lineWidth = 2; ctx.strokeRect(386 + j * 14, my - 24, 10, 10); if (j < lv) { ctx.fillStyle = GREEN; ctx.fillRect(388 + j * 14, my - 22, 6, 6) } }
     const br = [506, my - 26, 656, my + 26];
@@ -204,9 +203,9 @@ function drawWin() {
 }
 function drawLose() {
   if (G.endless && G.result) return drawEndlessLose();
-  ui = []; cover(); withCenter(() => { mbox([80, 360, 640, 920], RED, 4, '#fff', 5); title('ПОРАЖЕНИЕ', 360, 440, 86, RED, 500, -.03);
-  text(G.loseWhy || (ERA === 'med' ? 'Замок пал…' : 'База пала…'), 360, 540, 30, K, 'center', 520); text('Попробуй других бойцов или прокачку в магазине', 360, 590, 22, GREY, 'center', 500);
+  ui = []; cover(); withCenter(() => { mbox([80, 360, 640, 860], RED, 4, '#fff', 5); title('ПОРАЖЕНИЕ', 360, 440, 86, RED, 500, -.03);
+  text(G.loseWhy || (ERA === 'med' ? 'Замок пал…' : 'База пала…'), 360, 540, 30, K, 'center', 520); wrapText('Попробуй других бойцов или улучшения в магазине (главное меню)', 360, 585, 470, 22, GREY, 28, 'center');
   bigBtn([170, 650, 550, 730], 'ЗАНОВО', RED, () => restartLevel(), 46);
   bigBtn([170, 750, 550, 822], MODE && MODE.type === 'daily' ? 'НАЗАД' : 'К УРОВНЯМ', K, () => backFromBattle(), 38);
-  bigBtn([170, 837, 550, 900], 'МАГАЗИН', K, () => { ambStop(); G = null; scr = 'shop'; shopTab = 0 }, 34) });
+ });
 }

@@ -125,10 +125,10 @@ function drawGhost() { const g = G.ghost; if (!g || !G.sel) return; const u = UN
   ctx.globalAlpha = .4; drawFig(ctx, unitFig(G.sel, 1), g.x, g.y, g.x > 360, TS, 1, .5); ctx.globalAlpha = 1;
   if (!ok) { drawStroke(ctx, [[g.x - 18, g.y - 48], [g.x + 18, g.y - 8]], RED, 4, 1, 1); drawStroke(ctx, [[g.x + 18, g.y - 48], [g.x - 18, g.y - 8]], RED, 4, 2, 1) } drawPen(g.x + 4, g.y - 6) }
 const ROMAN = ['', 'I', 'II', 'III', 'IV'];
-function popupRects(t) { let y = t.y - 128; if (y < 110 + SAFE) y = t.y + 16; const x = Math.max(30, Math.min(t.x - 75, 540)); return { up: [x, y, x + 72, y + 58], del: [x + 80, y, x + 152, y + 58] } }
+function popupRects(t) { let y = t.y - 158; if (y < 120 + SAFE) y = t.y + 46; const x = Math.max(50, Math.min(t.x - 75, 552)); return { up: [x, y, x + 72, y + 58], del: [x + 80, y, x + 152, y + 58] } }
 function drawPopup() {
   const t = G.popup; if (!t || G.phase !== 'play') return; const st = unitStats(t.k, t.lv); if (st.r && st.r < 1000) drawRange(t.x, t.y - 20, st.r * (UNITS[t.k].support ? 1 : weatherMod('rng')), K); const R = popupRects(t);
-  text(Tx(UNITS[t.k].name) + ' ' + ROMAN[t.lv] + (t.kills ? ' · ✝' + t.kills : ''), R.up[0] + 76, R.up[1] - 14, 20, K, 'center', 300);
+  { const nm = Tx(UNITS[t.k].name) + ' ' + ROMAN[t.lv] + (t.kills ? ' · ✝' + t.kills : ''); fitF(nm, 300, 20, FN); const nw = ctx.measureText(nm).width, nx = clamp(R.up[0] + 76, 50 + nw / 2, 712 - nw / 2), ny = R.up[1] > t.y ? R.up[3] + 16 : R.up[1] - 14; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(nx - nw / 2 - 6, ny - 12, nw + 12, 24); ctx.textAlign = 'center'; ctx.fillStyle = K; ctx.fillText(nm, nx, ny) }
   drawUnitStats(t);
   if (t.k === 'hero') { mbox(R.up, GOLD, 2.5, '#fff', 3); text('ГЕРОЙ', R.up[0] + 36, R.up[1] + 29, 19, GOLD, 'center', 66) }
   else if (t.lv < G.maxLv) { const c = upCost(t.k, t.lv), can = G.ink >= c; mbox(R.up, can ? GREEN : GREY, 3, '#fff', 3); text('▲ ' + ROMAN[t.lv + 1], R.up[0] + 36, R.up[1] + 19, 22, can ? GREEN : GREY, 'center'); dropIcon(R.up[0] + 16, R.up[1] + 41, .65); text(c, R.up[0] + 44, R.up[1] + 42, 22, can ? K : GREY, 'center'); addUI(R.up, () => upgrade(t)) }

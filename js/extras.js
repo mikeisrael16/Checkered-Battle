@@ -138,29 +138,30 @@ function blotSlow(e) { if (e.air || !G.blots.length) return 1; for (const b of G
 
 // ---------- умения командира ----------
 const SKILLS = {
-  blot: { name: 'Клякса', desc: 'Лужа чернил на дороге замедляет врагов на 60% (8 сек).', cost: 350, cd: 40 },
-  eraser: { name: 'Ластик', desc: 'Стирает до трети врагов на поле (кроме боссов).', cost: 550, cd: 70 },
+  blot: { name: 'Клякса', desc: 'Лужа чернил на дороге замедляет врагов на 60% (8 сек).', cds: [40, 34, 28, 22], costs: [150, 300, 500] },
+  eraser: { name: 'Ластик', desc: 'Стирает до трети врагов на поле (кроме боссов).', cds: [70, 60, 50, 40], costs: [200, 400, 650] },
 };
+function skillCd(k) { return SKILLS[k].cds[Math.min(3, (SAVE && SAVE.shop[k + 'Cd']) | 0)] }
 function skillsOn() { return G && (G.n >= 3 || G.endless || (MODE && MODE.type === 'daily')) }
 function skillRects() { return { blot: [44, 1206, 164, 1266], eraser: [176, 1206, 296, 1266] } }
-function hasSkills() { return !!(skillsOn() && SAVE && (SAVE.shop.blot || SAVE.shop.eraser)) }
-function useBlot(p) { G.aim = null; G.skills.blot = SKILLS.blot.cd; G.blots.push({ x: p[0], y: p[1], life: 8, max: 8, r: 95, seed: Math.random() * 9 }); sfx('splat'); sfx('paper'); for (let i = 0; i < 14; i++) part({ t: 'inkspark', x: p[0], y: p[1], vx: rr(-200, 200), vy: rr(-220, 20), g: 400, r: rr(2, 5), life: .6 }) }
+function hasSkills() { return !!skillsOn() }
+function useBlot(p) { G.aim = null; G.skills.blot = skillCd('blot'); G.blots.push({ x: p[0], y: p[1], life: 8, max: 8, r: 95, seed: Math.random() * 9 }); sfx('splat'); sfx('paper'); for (let i = 0; i < 14; i++) part({ t: 'inkspark', x: p[0], y: p[1], vx: rr(-200, 200), vy: rr(-220, 20), g: 400, r: rr(2, 5), life: .6 }) }
 function useEraser() {
   const list = G.enemies.filter(e => !e.dead && !e.boss && !e.air && !(e.drop > 0)).sort((a, b) => enemyProg(b) - enemyProg(a)); const n = Math.max(Math.min(3, list.length), Math.ceil(list.length / 3));
   if (!list.length) { sfx('error'); showToast('Некого стирать'); return }
-  G.skills.eraser = SKILLS.eraser.cd; const pts = [];
+  G.skills.eraser = skillCd('eraser'); const pts = [];
   for (const e of list.slice(0, n)) { e.dead = true; pts.push([e.x, e.y]); G.ink += Math.round(e.ink * .5); G.fx.push({ k: 'fall', ty: e.ty, ph: e.ph, x: e.x, y: e.y, flip: e.flip, seed: e.seed, sc: e.sc, life: .5, max: .5 });
     for (let i = 0; i < 6; i++) part({ t: 'debris', x: e.x, y: e.y - 10, vx: rr(-120, 120), vy: rr(-160, -40), g: 500, r: rr(2, 4), a: 0, va: 3, life: .7 }) }
   G.erAnim = { t: 0, pts: pts.sort((a, b) => a[1] - b[1]) }; G.inkBump = 1; sfx('erase'); sfx('paper')
 }
 function drawSkills() {
   if (!hasSkills()) return; const R = skillRects();
-  for (const k of ['blot', 'eraser']) { if (!SAVE.shop[k]) continue; const r = R[k], cd = G.skills[k], ready = cd <= 0, on = G.aim === k, cx = (r[0] + r[2]) / 2, cy = (r[1] + r[3]) / 2;
+  for (const k of ['blot', 'eraser']) { const r = R[k], cd = G.skills[k], ready = cd <= 0, on = G.aim === k, cx = (r[0] + r[2]) / 2, cy = (r[1] + r[3]) / 2;
     mbox(r, on ? RED : ready ? K : GREY, on ? 4 : 3, on ? '#fff5d1' : 'rgba(255,255,255,.85)', k === 'blot' ? 3 : 8);
     if (k === 'blot') { ctx.fillStyle = INK; ctx.beginPath(); for (let i = 0; i <= 12; i++) { const a = i / 12 * 2 * P, q = 13 + (i % 2 ? 5 : 0); ctx.lineTo(cx - 30 + Math.cos(a) * q, cy + Math.sin(a) * q * .7) } ctx.fill() }
     else { ctx.save(); ctx.translate(cx - 30, cy); ctx.rotate(-.35); ctx.fillStyle = '#f9a8d4'; ctx.fillRect(-16, -9, 32, 18); ctx.fillStyle = '#1d4ed8'; ctx.fillRect(4, -9, 12, 18); ctx.strokeStyle = K; ctx.lineWidth = 2; ctx.strokeRect(-16, -9, 32, 18); ctx.restore() }
     text(SKILLS[k].name, cx + 18, cy - 9, 19, ready ? K : GREY, 'center', 66); text(ready ? (on ? 'тапни карту' : 'готово') : Math.ceil(cd) + Tx(' с'), cx + 18, cy + 13, 16, ready ? GREEN : GREY, 'center', 66);
-    if (!ready) { ctx.fillStyle = 'rgba(120,120,120,.18)'; ctx.fillRect(r[0], r[1], (r[2] - r[0]) * cd / SKILLS[k].cd, r[3] - r[1]) }
+    if (!ready) { ctx.fillStyle = 'rgba(120,120,120,.18)'; ctx.fillRect(r[0], r[1], (r[2] - r[0]) * Math.min(1, cd / skillCd(k)), r[3] - r[1]) }
     addUI(r, () => { if (!ready) { sfx('error'); return } if (k === 'blot') { G.aim = G.aim === 'blot' ? null : 'blot'; G.sel = null; G.popup = null } else useEraser() }) }
 }
 function drawBlots() {
@@ -174,16 +175,17 @@ function drawBlots() {
 
 // ---------- характеристики бойца вокруг него ----------
 function drawUnitStats(t) {
-  const u = UNITS[t.k], st = unitStats(t.k, t.lv), R = popupRects(t), below = R.up[1] > t.y, yt = t.y - 64, yb = below ? t.y + 90 : t.y + 16, xl = t.x - 50, xr = t.x + 50;
-  const tag = (s, x, y, align, col) => { s = Tx(s); ctx.font = '16px ' + FN; const w = ctx.measureText(s).width + 12, x0 = align === 'right' ? x - w : x; ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillRect(x0, y - 11, w, 22); ctx.strokeStyle = col || K; ctx.lineWidth = 1.4; ctx.strokeRect(x0, y - 11, w, 22); text(s, x0 + 6, y + 1, 16, col || K, 'left') };
+  const u = UNITS[t.k], st = unitStats(t.k, t.lv), yt = t.y - 70, yb = t.y + 18;
+  // пара ярлыков слева и справа от бойца; у края экрана пара сдвигается, не залезая друг на друга
+  const pair = (sl, cl, sr, cr, y) => { ctx.font = '17px ' + FN; sl = Tx(sl); sr = Tx(sr); const wl = ctx.measureText(sl).width + 16, wr = ctx.measureText(sr).width + 16;
+    let xl = t.x - 44 - wl, xr = t.x + 44; if (xl < 50) { xl = 50; xr = Math.max(xr, xl + wl + 8) } if (xr + wr > 712) { xr = 712 - wr; xl = Math.min(xl, xr - 8 - wl) }
+    for (const [s, x0, w, c] of [[sl, xl, wl, cl], [sr, xr, wr, cr]]) { ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fillRect(x0, y - 12, w, 24); ctx.strokeStyle = c || K; ctx.lineWidth = 1.4; ctx.strokeRect(x0, y - 12, w, 24); ctx.font = '17px ' + FN; ctx.fillStyle = c || K; ctx.textAlign = 'left'; ctx.fillText(s, x0 + 8, y + 1) } };
   if (u.support) {
     const eff = { radio: '+' + Math.round((.3 + .1 * (t.lv - 1)) * 100) + Tx('% скорость'), officer: '+' + Math.round((.35 + .1 * (t.lv - 1)) * 100) + Tx('% урон'), medic: Tx('лечит базу'), miner: Tx('мины ') + Math.round(st.d), supply: '+' + (4 + 2 * t.lv) + Tx(' чернил') }[u.support] || '';
-    tag('◎ ' + Math.round(st.r || 0), xr, yt, 'left'); tag(eff, xl, yt, 'right', INK); tag('⏱ ' + (st.rt || 1).toFixed(1) + Tx(' с'), xl, yb, 'right'); tag(ROMAN[t.lv], xr, yb, 'left', GREY); return }
+    pair(eff, INK, '◎ ' + Math.round(st.r || 0), K, yt); pair('⏱ ' + (st.rt || 1).toFixed(1) + Tx(' с'), K, ROMAN[t.lv], GREY, yb); return }
   const dps = st.d / st.rt * (t.dmgMul || 1) * (t.rateMul || 1);
-  tag('⚔ ' + Math.round(st.d * (t.dmgMul || 1)) + (u.aoe ? Tx(' по площади') : ''), xl, yt, 'right', RED);
-  tag('◎ ' + (st.r > 1000 ? Tx('вся карта') : Math.round(st.r * weatherMod('rng'))), xr, yt, 'left');
-  tag('⏱ ' + (st.rt / (t.rateMul || 1)).toFixed(2) + Tx(' с'), xl, yb, 'right');
-  tag(Tx('урон/с ') + Math.round(dps) + (u.air ? ' ✈' : '') + (u.ap ? ' 🛡' : ''), xr, yb, 'left', INK);
+  pair('⚔ ' + Math.round(st.d * (t.dmgMul || 1)) + (u.aoe ? Tx(' по площади') : ''), RED, '◎ ' + (st.r > 1000 ? Tx('вся карта') : Math.round(st.r * weatherMod('rng'))), K, yt);
+  pair('⏱ ' + (st.rt / (t.rateMul || 1)).toFixed(2) + Tx(' с'), K, Tx('урон/с ') + Math.round(dps) + (u.air ? ' ✈' : '') + (u.ap ? ' 🛡' : ''), INK, yb);
 }
 
 // ---------- сундуки за звёзды и ежедневный вход ----------
@@ -206,31 +208,41 @@ function drawLoginPop() {
 // ---------- главное меню ----------
 drawMenu = function (dt) {
   bgImage('menu', 'cover'); const prev = menuT; menuT += dt;
-  const S = 'Mikhail Game Studio', dur = 2.4, k = Math.min(1, menuT / dur), ty = 52 + SAFE;
-  ctx.save(); fitF(S, 420, 36, TF, '700'); ctx.textAlign = 'center'; const tw = ctx.measureText(S).width, x0 = 360 - tw / 2;
-  ctx.beginPath(); ctx.rect(x0 - 10, ty - 36, (tw + 20) * k, 70); ctx.clip(); ctx.fillStyle = K; ctx.fillText(S, 360, ty); ctx.restore();
-  if (k < 1) { drawPen(x0 + tw * k, ty + Math.sin(menuT * 40) * 6, true); scribble(true) } else { if (prev < dur) scribble(false); drawStroke(ctx, [[x0, ty + 22], [360, ty + 19], [x0 + tw, ty + 23]], K, 2.5, 5, 1.5) }
-  title('БИТВА В КЛЕТКУ', 360, ty + 78, 80, K, 600, -.03); ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillRect(268, ty + 118, 184, 30); text('Checkered Battle', 360, ty + 134, 28, RED, 'center');
-  const top = Math.round(VH * .37); let y = top; mbox([128, top - 18, 592, top + 452], K, 2.5, 'rgba(255,255,255,.86)', 11);
-  if (SAVE) { const le = ROOT.lastEra; bigBtn([150, y, 570, y + 70], 'ПРОДОЛЖИТЬ', K, () => { selectEra(le); MODE = null; scr = 'levels' }, 46); text(Tx(DIFF[SAVE.diff].name) + ' · ' + Tx(eraName(le)) + ' · ' + SAVE.medals + Tx(' медалей'), 360, y + 84, 19, GREY, 'center', 420); y += 100 }
-  bigBtn([150, y, 570, y + 66], SAVE ? 'ГЛАВЫ ВОЙНЫ' : 'НОВАЯ ИГРА', SAVE ? INK : K, () => { scr = 'diff' }, 40); y += 80;
-  const half = (r, lab, col, fn, badge, lock) => { mbox(r, lock ? GREY : col, 3, '#fff', r[0] + r[1]); fitF(Tx(lab), r[2] - r[0] - 20, 27, FN); ctx.textAlign = 'center'; ctx.fillStyle = lock ? GREY : K; ctx.fillText(Tx(lab), (r[0] + r[2]) / 2, (r[1] + r[3]) / 2 + 1);
-    if (badge) { ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(r[2] - 6, r[1] + 6, 9, 0, 2 * P); ctx.fill() } if (lock) lockIcon(r[0] + 18, (r[1] + r[3]) / 2 + 4, .7); addUI(r, fn) };
-  const need = () => showToast('Сначала начни новую игру');
-  half([150, y, 352, y + 58], '🛒 Магазин', K, () => SAVE ? (scr = 'shop', shopTab = 0) : need());
-  half([368, y, 570, y + 58], '📖 Альбом', K, () => SAVE ? (albumSel = null, albumEra = ERA, scr = 'album') : need()); y += 70;
-  half([150, y, 352, y + 58], '📅 Задание дня', RED, () => SAVE ? (scr = 'daily') : need(), SAVE && !dailyDone());
-  half([368, y, 570, y + 58], '∞ Бесконечный', INK, () => !SAVE ? need() : anyEndless() ? (scr = 'endless') : showToast('Откроется, когда пройдёшь эпоху до конца'), false, !(SAVE && anyEndless())); y += 76;
-  smallBtn([150, y, 290, y + 44], A.music ? '♪ вкл' : '♪ выкл', K, () => { A.music = !A.music; writeSettings() }, 21);
-  smallBtn([300, y, 440, y + 44], A.sfx ? '🔊 вкл' : '🔈 выкл', K, () => { A.sfx = !A.sfx; writeSettings(); if (!A.sfx) { scribble(false); engine(false) } }, 21);
-  smallBtn([450, y, 570, y + 44], '🎬', RED, () => { scribble(false); startTrailer(() => { scr = 'menu'; menuT = 9 }) }, 24); y += 54;
-  langSwitch(y + 4);
+  // шапка в чистой полосе над рисунками
+  const S = 'Mikhail Game Studio', dur = 2.4, k = Math.min(1, menuT / dur), ty = 30 + SAFE;
+  ctx.save(); fitF(S, 360, 26, TF, '700'); ctx.textAlign = 'center'; const tw = ctx.measureText(S).width, x0 = 360 - tw / 2;
+  ctx.beginPath(); ctx.rect(x0 - 10, ty - 24, (tw + 20) * k, 50); ctx.clip(); ctx.fillStyle = K; ctx.fillText(S, 360, ty); ctx.restore();
+  if (k < 1) { drawPen(x0 + tw * k, ty + Math.sin(menuT * 40) * 4, true); scribble(true) } else { if (prev < dur) scribble(false); drawStroke(ctx, [[x0, ty + 16], [360, ty + 14], [x0 + tw, ty + 17]], K, 2, 5, 1.2) }
+  title('БИТВА В КЛЕТКУ', 360, ty + 52, 66, K, 560, -.02);
+  ctx.font = '24px ' + FN; const sub = Tx('Checkered Battle'), sw = ctx.measureText(sub).width + 20; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(360 - sw / 2, ty + 82, sw, 28); text(sub, 360, ty + 97, 24, RED, 'center');
+  // кнопки — в пустой середине листа, между рисунками
+  const cy = Math.round(VH * .495), need = () => showToast('Сначала начни новую игру');
+  if (SAVE) { const le = ROOT.lastEra; bigBtn([190, cy - 122, 530, cy - 66], 'ПРОДОЛЖИТЬ', K, () => { selectEra(le); MODE = null; scr = 'levels' }, 38);
+    const info = Tx(eraName(le)) + ' · ' + SAVE.medals; ctx.font = '17px ' + FN; const iw = ctx.measureText(info).width + 40; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(360 - iw / 2, cy - 62, iw, 22); text(Tx(eraName(le)) + ' · ', 360 - 12, cy - 51, 17, GREY, 'right'); medalIcon(360 - 2, cy - 51, .6); text(SAVE.medals, 360 + 10, cy - 51, 17, GREY, 'left');
+    bigBtn([150, cy - 34, 570, cy + 14], 'ГЛАВЫ ВОЙНЫ', INK, () => { scr = 'diff' }, 34) }
+  else bigBtn([190, cy - 100, 530, cy + 4], 'НОВАЯ ИГРА', K, () => { scr = 'diff' }, 46);
+  // 4 плитки режимов
+  const tiles = [['shop', '🛒', 'Магазин', K], ['album', '📖', 'Альбом', K], ['daily', '📅', 'Задание', RED], ['endless', '∞', 'Бесконечный', INK]];
+  tiles.forEach(([id, ic, lab, col], i) => { const x = 130 + i * 117, r = [x, cy + 24, x + 109, cy + 90], lock = !SAVE || (id === 'endless' && !anyEndless());
+    mbox(r, lock ? GREY : col, 2.6, 'rgba(255,255,255,.92)', i * 5 + 2); ctx.globalAlpha = lock ? .5 : 1;
+    ctx.font = (id === 'endless' ? '34px ' : '26px ') + FN; ctx.textAlign = 'center'; ctx.fillStyle = col; ctx.fillText(ic, x + 54, cy + 46); text(lab, x + 54, cy + 74, 17, K, 'center', 100); ctx.globalAlpha = 1;
+    if (id === 'endless' && SAVE && !anyEndless()) lockIcon(x + 94, cy + 36, .55);
+    if (id === 'daily' && SAVE && !dailyDone()) { ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(r[2] - 4, r[1] + 4, 8, 0, 2 * P); ctx.fill() }
+    addUI(r, () => { if (!SAVE) return need(); if (id === 'shop') { scr = 'shop'; shopTab = 0 } else if (id === 'album') { albumSel = null; albumEra = ERA; scr = 'album' } else if (id === 'daily') scr = 'daily'; else if (anyEndless()) scr = 'endless'; else showToast('Откроется, когда пройдёшь эпоху до конца') }) });
+  // настройки: звук, трейлер и флажки языка
+  const ic = [['mus'], ['sfx'], ['tr'], ['ru'], ['en']];
+  ic.forEach(([id], i) => { const x = 208 + i * 62, r = [x, cy + 100, x + 52, cy + 142], on = id === 'mus' ? A.music : id === 'sfx' ? A.sfx : id === 'tr' ? true : LANG === id;
+    const flag = id === 'ru' || id === 'en'; mbox(r, flag ? (on ? K : GREY) : (on ? K : GREY), flag && on ? 3.5 : 2.2, flag && on ? '#fff5d1' : 'rgba(255,255,255,.92)', i * 7 + 1);
+    if (flag) { ctx.globalAlpha = on ? 1 : .5; drawFlag(id, x + 9, cy + 108, 34, 24); ctx.strokeStyle = K; ctx.lineWidth = 1; ctx.strokeRect(x + 9, cy + 108, 34, 24); ctx.globalAlpha = 1 }
+    else { ctx.font = '24px ' + FN; ctx.textAlign = 'center'; ctx.fillStyle = on ? K : GREY; ctx.fillText(id === 'mus' ? '♪' : id === 'sfx' ? (on ? '🔊' : '🔈') : '🎬', x + 26, cy + 122);
+      if (!on) drawStroke(ctx, [[x + 10, cy + 136], [x + 42, cy + 106]], RED, 3, i, .5) }
+    addUI(r, () => { if (id === 'mus') { A.music = !A.music; writeSettings() } else if (id === 'sfx') { A.sfx = !A.sfx; writeSettings(); if (!A.sfx) { scribble(false); engine(false) } } else if (id === 'tr') { scribble(false); startTrailer(() => { scr = 'menu'; menuT = 9 }) } else setLang(id) }) });
   if (k >= 1) checkLogin(); if (loginPop) drawLoginPop();
 };
 
 // ---------- карта кампании ----------
 let mapAnim = null, lvlPick = null;
-function mapNodes() { const top = 230 + SAFE, bot = VH - 140, out = [null]; for (let i = 1; i <= 10; i++) out.push([360 + Math.sin((i - 1) * 1.2 + .3) * 200, bot - (i - 1) * (bot - top) / 9]); return out }
+function mapNodes() { const top = 205 + SAFE + 44, bot = VH - 120, out = [null]; for (let i = 1; i <= 10; i++) out.push([360 + Math.sin((i - 1) * 1.15 + .4) * 125, bot - (i - 1) * (bot - top) / 9]); return out }
 function mapPath(nodes) { const pts = []; for (let i = 1; i < 10; i++) { const p0 = nodes[Math.max(1, i - 1)], p1 = nodes[i], p2 = nodes[i + 1], p3 = nodes[Math.min(10, i + 2)];
   for (let s = 0; s < 12; s++) { const t = s / 12, t2 = t * t, t3 = t2 * t; pts.push([.5 * (2 * p1[0] + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3), .5 * (2 * p1[1] + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3)]) } }
   pts.push(nodes[10]); return pts }
@@ -253,20 +265,23 @@ drawLevels = function () {
   ctx.save(); ctx.setLineDash([6, 10]); ctx.strokeStyle = '#bbb'; ctx.lineWidth = 3; ctx.beginPath(); pts.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](p[0], p[1])); ctx.stroke(); ctx.restore();
   const ds = drawStroke(ctx, pts, K, 4.5, 77, 1.5, drawn); if (mapAnim && ds) drawPen(ds.tip[0], ds.tip[1], true);
   for (let n = 1; n <= 10; n++) {
-    const [x, y] = nodes[n], L = LEVELS[n], open = n <= SAVE.unlocked && !(mapAnim && n > mapAnim.from && n <= mapAnim.to && mapAnim.t < 1.6), cur = open && !SAVE.cleared[n], im = IMGS[L.img], R = 40;
-    ctx.save(); ctx.globalAlpha = open ? 1 : .4; ctx.beginPath(); ctx.arc(x, y, R, 0, 2 * P); ctx.fillStyle = '#fff'; ctx.fill(); ctx.clip(); if (im && im.width) ctx.drawImage(im, im.width * .15, im.height * .38, im.width * .7, im.width * .7, x - R, y - R, 2 * R, 2 * R); ctx.restore();
-    if (cur) { ctx.save(); ctx.strokeStyle = RED; ctx.globalAlpha = .5 + .5 * Math.sin(T * 5); ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y, R + 9, 0, 2 * P); ctx.stroke(); ctx.restore() }
-    drawStroke(ctx, circ(x, y, R, 18), open ? K : GREY, 3.5, n * 3, 1);
-    ctx.fillStyle = open ? K : GREY; ctx.beginPath(); ctx.arc(x - R + 6, y - R + 6, 15, 0, 2 * P); ctx.fill(); text(n, x - R + 6, y - R + 7, 20, '#fff', 'center');
-    if (!open) lockIcon(x, y + 4, 1.2);
-    for (let s = 0; s < 3; s++) star(x - 22 + s * 22, y + R + 14, 9, (SAVE.stars[n] | 0) > s);
-    const right = x < 360, tx = right ? x + R + 16 : x - R - 16, al = right ? 'left' : 'right';
-    ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = '22px ' + FN; const nw = Math.min(200, ctx.measureText(Tx(L.name)).width) + 10; ctx.fillRect(right ? tx - 4 : tx - nw + 4, y - 28, nw, 52);
-    text(L.name, tx, y - 14, 22, open ? K : GREY, al, 200); text(Tx('Босс: ') + Tx(BOSSES[L.boss].name), tx, y + 12, 16, open ? RED : GREY, al, 200);
-    if (SAVE.cleared[n]) { const done = chalDone(n); ctx.save(); ctx.translate(x + R - 4, y - R + 4); medalIcon(0, 6, .7); if (!done) { ctx.globalAlpha = .6 + .4 * Math.sin(T * 4); text('!', 12, -8, 22, RED, 'center') } else text('✓', 12, -8, 20, GREEN, 'center'); ctx.restore() }
-    addUI([x - R - 6, y - R - 6, x + R + 6, y + R + 22], () => { if (!open) { showToast(Tx('Сначала пройди уровень ') + (n - 1)); return } if (SAVE.cleared[n]) { lvlPick = n; sfx('paper') } else openLevelMode(n, null) });
+    const [x, y] = nodes[n], L = LEVELS[n], open = n <= SAVE.unlocked && !(mapAnim && n > mapAnim.from && n <= mapAnim.to && mapAnim.t < 1.6), cur = open && !SAVE.cleared[n];
+    const w = 400, h = clamp((VH - 380) / 10, 70, 90), r = [x - w / 2, y - h / 2, x + w / 2, y + h / 2], rot = ((n * 37) % 7 - 3) * .006;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.translate(-x, -y);
+    if (cur) { ctx.save(); ctx.globalAlpha = .35 + .35 * Math.sin(T * 5); ctx.fillStyle = '#fde68a'; ctx.fillRect(r[0] - 7, r[1] - 7, w + 14, h + 14); ctx.restore() }
+    ctx.fillStyle = 'rgba(0,0,0,.08)'; ctx.fillRect(r[0] + 5, r[1] + 6, w, h);
+    mbox(r, open ? (cur ? RED : K) : GREY, cur ? 4 : 3, open ? '#fffdf5' : 'rgba(250,250,250,.92)', n * 11);
+    // номер в кружке
+    ctx.fillStyle = open ? (cur ? RED : K) : GREY; ctx.beginPath(); ctx.arc(r[0] + 34, y, 22, 0, 2 * P); ctx.fill(); text(n, r[0] + 34, y + 1, 26, '#fff', 'center');
+    // красивое название уровня
+    const nm = Tx(L.name); fitF(nm, w - 130, 42, TF, '700'); ctx.textAlign = 'center'; ctx.fillStyle = open ? K : GREY; ctx.fillText(nm, x + 8, SAVE.cleared[n] ? y - 9 : y + 2);
+    if (SAVE.cleared[n]) for (let q = 0; q < 3; q++) star(x - 14 + q * 22, y + h / 2 - 15, 9, (SAVE.stars[n] | 0) > q);
+    if (!open) lockIcon(r[2] - 22, y + 4, .8);
+    if (SAVE.cleared[n]) { const done = chalDone(n); medalIcon(r[2] - 22, y + 16, .62); if (!done) { ctx.globalAlpha = .6 + .4 * Math.sin(T * 4); text('!', r[2] - 8, y - 18, 24, RED, 'center'); ctx.globalAlpha = 1 } else text('✓', r[2] - 8, y - 18, 20, GREEN, 'center') }
+    ctx.restore();
+    addUI(r, () => { if (!open) { showToast(Tx('Сначала пройди уровень ') + (n - 1)); return } if (SAVE.cleared[n]) { lvlPick = n; sfx('paper') } else openLevelMode(n, null) });
   }
-  smallBtn([468, VH - 64, 668, VH - 22], '🛒 Магазин', K, () => { scr = 'shop'; shopTab = 0 }, 22); text(Tx(DIFF[SAVE.diff].name), 60, VH - 43, 22, SAVE.diff === 'war' ? RED : SAVE.diff === 'mid' ? AMBER : GREEN, 'left', 390);
+  text(Tx(DIFF[SAVE.diff].name), 360, VH - 34, 24, SAVE.diff === 'war' ? RED : SAVE.diff === 'mid' ? AMBER : GREEN, 'center', 500);
   if (lvlPick) drawLvlPick();
 };
 function drawLvlPick() {
@@ -326,7 +341,7 @@ function drawAlbum() {
   const top = 162 + SAFE, rowH = (VH - top - 30) / 5, lv = ERA_DATA[albumEra].levels;
   for (let n = 1; n <= 10; n++) { const c = (n - 1) % 2, row = Math.floor((n - 1) / 2), r = [54 + c * 310, top + row * rowH, 354 + c * 310, top + (row + 1) * rowH - 12], key = lv[n].boss, got = ROOT.album[key], B = BOSSES[key];
     mbox(r, got ? K : GREY, 2.5, got ? '#fff' : 'rgba(255,255,255,.7)', n * 7);
-    const fh = r[3] - r[1] - 52, f = bossFig(key, albumEra), s = Math.min(1.3, 240 / f.bw, fh / f.bh);
+    const fh = r[3] - r[1] - 66, f = bossFig(key, albumEra), s = Math.min(1.3, 240 / f.bw, fh / f.bh);
     if (got) drawFig(ctx, f, (r[0] + r[2]) / 2 - f.cx * s, r[1] + 10 + fh - (f.by - 0) * s + f.bh * s * 0 + (f.by > 0 ? 0 : 0) - (f.by) * s * 0, false, s, n * 3, .6);
     else { text('?', (r[0] + r[2]) / 2, r[1] + 10 + fh / 2, 70, '#ccc', 'center'); }
     text(got ? Tx(B.name) : '???', (r[0] + r[2]) / 2, r[3] - 34, 20, got ? K : GREY, 'center', 280); text(Tx('Уровень ') + n, (r[0] + r[2]) / 2, r[3] - 13, 16, GREY, 'center');
@@ -353,18 +368,19 @@ function drawShopTabs() {
 }
 function drawShopHeroes() {
   const items = [];
-  for (const k of ['blot', 'eraser']) items.push({ kind: 'skill', k, name: SKILLS[k].name, desc: SKILLS[k].desc, cost: SKILLS[k].cost, own: SAVE.shop[k], lock: maxUnlocked() < 3 ? Tx('с 3-го уровня') : null });
+  for (const k of ['blot', 'eraser']) { const lv = SAVE.shop[k + 'Cd'] | 0; items.push({ kind: 'skill', k, lv, name: SKILLS[k].name, desc: Tx('Перезарядка: ') + SKILLS[k].cds[lv] + Tx(' с') + (lv < 3 ? ' → ' + SKILLS[k].cds[lv + 1] + Tx(' с') : ''), cost: SKILLS[k].costs[lv], own: lv >= 3 }) }
   for (const e of ERA_IDS) items.push({ kind: 'hero', k: e, name: HERO_U[e].name, desc: Tx(eraName(e)) + ' · ' + Tx('бесплатно 1 раз за уровень'), cost: HERO_COST[e], own: SAVE.heroes[e], lock: eraOpen(e) ? null : Tx('эпоха закрыта') });
-  text(Tx('Жетоны героя: ') + (SAVE.heroTok | 0) + Tx('/3 (за задания дня)'), 360, 552, 20, INK, 'center', 600);
+  text('Клякса и Ластик есть у всех с 3-го уровня каждой эпохи', 360, 552, 19, INK, 'center', 610);
   const top = 570, rowH = clamp((VH - top - 24) / items.length, 76, 104);
   items.forEach((it, i) => { const y = top + i * rowH, r = [52, y, 668, y + rowH - 8], my = y + (rowH - 8) / 2; ctx.globalAlpha = it.lock ? .5 : 1; mbox(r, it.kind === 'hero' ? GOLD : K, 2.5, 'rgba(255,255,255,.93)', i * 13 + 2);
     if (it.kind === 'hero') { const pe = ERA; if (pe !== it.k) setEra(it.k); const f = unitFig('hero', 1), s = Math.min(.8, 60 / f.bw, (rowH - 14) / f.bh); drawFig(ctx, f, 90 - f.cx * s, y + rowH - 14, false, s, i, .4); if (pe !== it.k) setEra(pe) }
     else { const cx = 90, cy = my; if (it.k === 'blot') { ctx.fillStyle = INK; ctx.beginPath(); for (let j = 0; j <= 12; j++) { const a = j / 12 * 2 * P, q = 16 + (j % 2 ? 6 : 0); ctx.lineTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q * .7) } ctx.fill() } else { ctx.save(); ctx.translate(cx, cy); ctx.rotate(-.35); ctx.fillStyle = '#f9a8d4'; ctx.fillRect(-20, -11, 40, 22); ctx.fillStyle = '#1d4ed8'; ctx.fillRect(6, -11, 14, 22); ctx.strokeStyle = K; ctx.lineWidth = 2; ctx.strokeRect(-20, -11, 40, 22); ctx.restore() } }
-    text(it.name, 130, my - 14, 24, K, 'left', 360); text(it.desc, 130, my + 15, 17, GREY, 'left', 370);
+    text(it.name, 130, my - 14, 24, K, 'left', it.kind === 'skill' ? 300 : 360); text(it.desc, 130, my + 15, 17, GREY, 'left', 366);
     const br = [506, my - 26, 656, my + 26];
-    if (it.own) text('Есть ✓', 581, my, 26, GREEN, 'center'); else if (it.lock) text(it.lock, 581, my, 18, GREY, 'center', 150);
+    if (it.kind === 'skill') for (let j = 0; j < 3; j++) { ctx.strokeStyle = K; ctx.lineWidth = 2; ctx.strokeRect(440 + j * 18, my - 24, 13, 13); if (j < it.lv) { ctx.fillStyle = GREEN; ctx.fillRect(443 + j * 18, my - 21, 7, 7) } }
+    if (it.own) text(it.kind === 'skill' ? 'МАКС' : 'Есть ✓', 581, my, 26, GREEN, 'center'); else if (it.lock) text(it.lock, 581, my, 18, GREY, 'center', 150);
     else { const can = SAVE.medals >= it.cost; mbox(br, can ? GREEN : GREY, 3, '#fff', i * 5); medalIcon(br[0] + 26, my, .9); text(it.cost, br[0] + 46, my + 1, 26, can ? K : GREY);
-      addUI(br, () => { if (SAVE.medals < it.cost) { sfx('error'); showToast('Не хватает медалей'); return } SAVE.medals -= it.cost; if (it.kind === 'skill') SAVE.shop[it.k] = 1; else SAVE.heroes[it.k] = 1; writeSave(); sfx('buy'); showToast(Tx(it.name) + Tx(' — куплено!')) }) }
+      addUI(br, () => { if (SAVE.medals < it.cost) { sfx('error'); showToast('Не хватает медалей'); return } SAVE.medals -= it.cost; if (it.kind === 'skill') SAVE.shop[it.k + 'Cd'] = (SAVE.shop[it.k + 'Cd'] | 0) + 1; else SAVE.heroes[it.k] = 1; writeSave(); sfx('buy'); showToast(Tx(it.name) + Tx(' — куплено!')) }) }
     ctx.globalAlpha = 1 });
 }
 
@@ -379,13 +395,12 @@ function drawDailyWin() {
     bigBtn([170, 760, 550, 840], 'В МЕНЮ', K, () => { ambStop(); G = null; MODE = null; scr = 'menu' }, 40) });
 }
 function drawEndlessLose() {
-  ui = []; cover(); withCenter(() => { const r = G.result; mbox([80, 330, 640, 960], INK, 4, '#fff', 5); title('КОНЕЦ ОБОРОНЫ', 360, 400, 66, INK, 520, -.03);
+  ui = []; cover(); withCenter(() => { const r = G.result; mbox([80, 330, 640, 870], INK, 4, '#fff', 5); title('КОНЕЦ ОБОРОНЫ', 360, 400, 66, INK, 520, -.03);
     text(Tx('Продержался волн: ') + r.waves, 360, 490, 40, K, 'center', 520);
     text(r.rank === 1 && r.waves > 0 ? Tx('НОВЫЙ РЕКОРД ЭПОХИ!') : r.rank ? Tx('Место в таблице: ') + r.rank : Tx('До таблицы рекордов не хватило'), 360, 548, 28, r.rank === 1 ? RED : GREY, 'center', 520);
     medalIcon(280, 610, 1.3); text('+' + r.medals + Tx(' медалей'), 310, 612, 30, K, 'left', 300);
     bigBtn([170, 670, 550, 750], 'ЕЩЁ РАЗ', RED, () => restartLevel(), 44);
-    bigBtn([170, 770, 550, 842], 'РЕКОРДЫ', K, () => backFromBattle(), 36);
-    bigBtn([170, 857, 550, 920], 'МАГАЗИН', K, () => { ambStop(); G = null; scr = 'shop'; shopTab = 0 }, 32) });
+    bigBtn([170, 770, 550, 842], 'РЕКОРДЫ', K, () => backFromBattle(), 36); });
 }
 
 // ---------- английский перевод новых строк ----------
@@ -414,4 +429,8 @@ Object.assign(EN_DICT, {
   'бесплатно 1 раз за уровень': 'free once per level', 'готово': 'ready', 'и его рисунок появится в альбоме': 'and its drawing will appear in the album', 'лечит базу': 'heals base', 'мины ': 'mines ', 'пока нет — будь первым!': 'none yet — be the first!',
   'с 3-го уровня': 'from level 3', 'тапни карту': 'tap the map', 'уровень ': 'level ', 'урон/с ': 'DPS ', 'эпоха закрыта': 'era locked', '← Главы': '← Chapters', '∞ Бесконечный': '∞ Endless', '♪ вкл': '♪ on', '♪ выкл': '♪ off',
   '📅 Задание дня': '📅 Daily', '📖 Альбом': '📖 Album', '🔈 выкл': '🔈 off', '🔊 вкл': '🔊 on', ' чернил': ' ink', ' · уровень ': ' · level ', 'Пройди 10 уровней: ': 'Beat 10 levels: ', 'Уровень ': 'Level ', ' медалей': ' medals',
+  'Перезарядка: ': 'Cooldown: ', 'Клякса и Ластик есть у всех с 3-го уровня каждой эпохи': 'Blot and Eraser are free from level 3 of every era', 'Задание': 'Daily', 'Альбом': 'Album', 'Бесконечный': 'Endless',
+  'Попробуй других бойцов или улучшения в магазине (главное меню)': 'Try other soldiers or upgrades in the shop (main menu)', 'Шли века… но война не утихала.': 'Centuries passed… but the war never stopped.',
+  'И длится она… по сей день.': 'And it goes on… to this very day.', 'А когда она закончится — решать вам.': 'And when it will end is up to you.', 'Средние века': 'Middle Ages', 'Наши дни': 'Our Days',
+  'XI – XV век': '11th – 15th century', 'XXI век': '21st century', 'Четыре эпохи. Одна тетрадь. Твоя война.': 'Four eras. One notebook. Your war.', 'Битва в Клетку!': 'Checkered Battle!', 'МАКС': 'MAX',
 });
