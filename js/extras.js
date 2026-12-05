@@ -111,7 +111,7 @@ spawn = function (ty, atD, boss) {
   return e
 };
 const _kill = kill;
-kill = function (e) { _kill(e); if (e.boss) { ensureRoot(); if (!ROOT.album[e.ty]) { ROOT.album[e.ty] = 1; writeSave(); txt(e.x, e.y - 170, 'Новый рисунок в альбоме!', INK, 30, 2) } } };
+kill = function (e) { _kill(e); if (e.boss) { ensureRoot(); if (!ROOT.album[e.ty]) { ROOT.album[e.ty] = 1; writeSave(); txt(e.x, e.y - 170, 'Новый рисунок в тетради врагов!', INK, 30, 2) } } };
 const _winLevel = winLevel;
 winLevel = function () {
   if (MODE && MODE.type === 'daily') {
@@ -129,7 +129,7 @@ loseLevel = function () {
 };
 // волны в бесконечном режиме не заканчиваются; шаг каждый кадр — кулдауны умений
 function extrasTick(g, dt) {
-  for (const k in g.skills) g.skills[k] = Math.max(0, g.skills[k] - dt);
+  if (g.waveRun) for (const k in g.skills) g.skills[k] = Math.max(0, g.skills[k] - dt);
   for (const b of g.blots) b.life -= dt; g.blots = g.blots.filter(b => b.life > 0);
   if (g.erAnim) { g.erAnim.t += dt; if (g.erAnim.t > 1.2) g.erAnim = null }
   if (g.chal === 'nohp' && g.hp < g.maxHp && !g.chalFail) { g.chalFail = true; showBanner('Испытание провалено', RED, 'База получила урон', 2) }
@@ -206,6 +206,14 @@ function drawLoginPop() {
 }
 
 // ---------- главное меню ----------
+// рисованная фломастером сумка-лавка для кнопки магазина
+function shopIcon(x, y) {
+  ctx.fillStyle = '#fef3c7'; ctx.fillRect(x - 17, y - 10, 34, 24);
+  drawStroke(ctx, [[x - 18, y - 10], [x + 18, y - 9], [x + 16, y + 14], [x - 16, y + 15], [x - 18, y - 10]], K, 2.4, 3, .8);
+  drawStroke(ctx, [[x - 9, y - 10], [x - 8, y - 19], [x, y - 22], [x + 8, y - 19], [x + 9, y - 10]], K, 2.2, 5, .6);
+  ctx.fillStyle = RED; ctx.beginPath(); ctx.moveTo(x - 4, y - 6); ctx.lineTo(x + 4, y - 6); ctx.lineTo(x + 2, y + 1); ctx.lineTo(x - 2, y + 1); ctx.closePath(); ctx.fill();
+  star(x, y + 6, 6.5, true); drawStroke(ctx, [[x - 14, y - 3], [x - 10, y + 10]], GREY, 1.2, 7, .3);
+}
 drawMenu = function (dt) {
   bgImage('menu', 'cover'); const prev = menuT; menuT += dt;
   // шапка в чистой полосе над рисунками
@@ -218,15 +226,18 @@ drawMenu = function (dt) {
   // кнопки — в пустой середине листа, между рисунками
   const cy = Math.round(VH * .495), need = () => showToast('Сначала начни новую игру');
   if (SAVE) { const le = ROOT.lastEra; bigBtn([190, cy - 122, 530, cy - 66], 'ПРОДОЛЖИТЬ', K, () => { selectEra(le); MODE = null; scr = 'levels' }, 38);
-    const info = Tx(eraName(le)) + ' · ' + SAVE.medals; ctx.font = '17px ' + FN; const iw = ctx.measureText(info).width + 40; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(360 - iw / 2, cy - 62, iw, 22); text(Tx(eraName(le)) + ' · ', 360 - 12, cy - 51, 17, GREY, 'right'); medalIcon(360 - 2, cy - 51, .6); text(SAVE.medals, 360 + 10, cy - 51, 17, GREY, 'left');
+    const a1 = Tx(eraName(le)) + ' · ', a2 = String(SAVE.medals); ctx.font = '18px ' + FN; const w1 = ctx.measureText(a1).width, w2 = ctx.measureText(a2).width, iw = w1 + 20 + w2, ix = 360 - iw / 2; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(ix - 10, cy - 63, iw + 20, 24); text(a1, ix, cy - 51, 18, GREY, 'left'); medalIcon(ix + w1 + 8, cy - 51, .6); text(a2, ix + w1 + 20, cy - 51, 18, GREY, 'left');
     bigBtn([150, cy - 34, 570, cy + 14], 'ГЛАВЫ ВОЙНЫ', INK, () => { scr = 'diff' }, 34) }
   else bigBtn([190, cy - 100, 530, cy + 4], 'НОВАЯ ИГРА', K, () => { scr = 'diff' }, 46);
   // 4 плитки режимов
-  const tiles = [['shop', '🛒', 'Магазин', K], ['album', '📖', 'Альбом', K], ['daily', '📅', 'Задание', RED], ['endless', '∞', 'Бесконечный', INK]];
-  tiles.forEach(([id, ic, lab, col], i) => { const x = 130 + i * 117, r = [x, cy + 24, x + 109, cy + 90], lock = !SAVE || (id === 'endless' && !anyEndless());
+  const tiles = [['shop', 'Магазин', K], ['album', 'Тетрадь\nврагов', K], ['daily', 'Задание\nдня', RED], ['endless', 'Бесконечная\nвойна', INK]];
+  tiles.forEach(([id, lab, col], i) => { const x = 130 + i * 117, r = [x, cy + 24, x + 109, cy + 90], lock = !SAVE || (id === 'endless' && !anyEndless()), cx = x + 54;
     mbox(r, lock ? GREY : col, 2.6, 'rgba(255,255,255,.92)', i * 5 + 2); ctx.globalAlpha = lock ? .5 : 1;
-    ctx.font = (id === 'endless' ? '34px ' : '26px ') + FN; ctx.textAlign = 'center'; ctx.fillStyle = col; ctx.fillText(ic, x + 54, cy + 46); text(lab, x + 54, cy + 74, 17, K, 'center', 100); ctx.globalAlpha = 1;
-    if (id === 'endless' && SAVE && !anyEndless()) lockIcon(x + 94, cy + 36, .55);
+    if (id === 'shop') { shopIcon(cx, cy + 44); ctx.font = '700 21px ' + TF; fitF(Tx(lab), 96, 21, TF, '700'); ctx.textAlign = 'center'; ctx.fillStyle = K; ctx.fillText(Tx(lab), cx, cy + 76) }
+    else { const L = Tx(lab).split('\n'); let fz = 22; ctx.font = '700 ' + fz + 'px ' + TF; while (fz > 13 && Math.max(...L.map(q => ctx.measureText(q).width)) > 98) { fz--; ctx.font = '700 ' + fz + 'px ' + TF }
+      ctx.textAlign = 'center'; ctx.fillStyle = col; L.forEach((q, j) => ctx.fillText(q, cx, cy + 57 + (j - (L.length - 1) / 2) * (fz + 2))) }
+    ctx.globalAlpha = 1;
+    if (id === 'endless' && SAVE && !anyEndless()) lockIcon(x + 96, cy + 34, .5);
     if (id === 'daily' && SAVE && !dailyDone()) { ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(r[2] - 4, r[1] + 4, 8, 0, 2 * P); ctx.fill() }
     addUI(r, () => { if (!SAVE) return need(); if (id === 'shop') { scr = 'shop'; shopTab = 0 } else if (id === 'album') { albumSel = null; albumEra = ERA; scr = 'album' } else if (id === 'daily') scr = 'daily'; else if (anyEndless()) scr = 'endless'; else showToast('Откроется, когда пройдёшь эпоху до конца') }) });
   // настройки: звук, трейлер и флажки языка
@@ -336,7 +347,7 @@ function bossFig(key, era) { if (!ALBUM_FIG[key]) { const fn = (ERA_DATA[era].ef
 function albumCount() { ensureRoot(); let n = 0; for (const e of ERA_IDS) for (let i = 1; i <= 10; i++) if (ROOT.album[ERA_DATA[e].levels[i].boss]) n++; return n }
 const ABIL = { gunner: 'Стреляет по бойцам и оглушает', spawnDeath: 'Выпускает пехоту после гибели', aura: 'Ускоряет и лечит своих', artillery: 'Обстреливает бойцов издалека', air: 'Летает над картой', bomber: 'Бомбит бойцов', regen: 'Восстанавливает здоровье', dropper: 'Высаживает десант', burner: 'Сжигает бойцов у дороги', summoner: 'Вызывает подкрепление' };
 function drawAlbum() {
-  bgImage(null); drawSpiral(ctx); ensureRoot(); backBtn(() => { scr = 'menu' }, '← Меню'); title('Альбом боссов', 410, 52 + SAFE, 44, K, 300); text(albumCount() + '/40', 668, 52 + SAFE, 26, INK, 'right');
+  bgImage(null); drawSpiral(ctx); ensureRoot(); backBtn(() => { scr = 'menu' }, '← Меню'); title('Тетрадь врагов', 410, 52 + SAFE, 44, K, 300); text(albumCount() + '/40', 668, 52 + SAFE, 26, INK, 'right');
   ERA_LIST.forEach((E, i) => { const r = [54 + i * 155, 100 + SAFE, 196 + i * 155, 146 + SAFE], on = albumEra === E.id; mbox(r, on ? RED : K, on ? 4 : 2.5, on ? '#fff5d1' : 'rgba(255,255,255,.9)', i * 4 + 3); text(E.name, (r[0] + r[2]) / 2, (r[1] + r[3]) / 2 + 1, 19, K, 'center', 130); addUI(r, () => { albumEra = E.id; albumSel = null }) });
   const top = 162 + SAFE, rowH = (VH - top - 30) / 5, lv = ERA_DATA[albumEra].levels;
   for (let n = 1; n <= 10; n++) { const c = (n - 1) % 2, row = Math.floor((n - 1) / 2), r = [54 + c * 310, top + row * rowH, 354 + c * 310, top + (row + 1) * rowH - 12], key = lv[n].boss, got = ROOT.album[key], B = BOSSES[key];
@@ -357,7 +368,7 @@ function drawAlbumCard() {
     const lines = [['Эпоха', Tx(eraName(albumEra)) + Tx(' · уровень ') + n], ['Здоровье', Math.round(B.hp) + ''], ['Броня', B.arm + ''], ['Скорость', Math.round(B.sp) + '']];
     for (const [a, b] of lines) { text(a, 110, y, 22, GREY); text(b, 610, y, 22, K, 'right', 300); y += 30 }
     const ab = Object.keys(ABIL).filter(k => B[k]); if (B.veh) ab.unshift('veh'); text(ab.map(k => k === 'veh' ? Tx('Техника') : Tx(ABIL[k])).join(' · '), 360, y + 8, 20, RED, 'center', 540) }
-  else { text(Tx('Победи босса на уровне ') + n + Tx(' эпохи «') + Tx(eraName(albumEra)) + '»', 360, y, 24, K, 'center', 520); text('и его рисунок появится в альбоме', 360, y + 34, 22, GREY, 'center', 520) }
+  else { text(Tx('Победи босса на уровне ') + n + Tx(' эпохи «') + Tx(eraName(albumEra)) + '»', 360, y, 24, K, 'center', 520); text('и его рисунок появится в тетради врагов', 360, y + 34, 22, GREY, 'center', 520) }
   bigBtn([220, cy + 290, 500, cy + 356], 'ЗАКРЫТЬ', K, () => { albumSel = null }, 32); addUI([-2000, -2000, -1999, -1999], () => { });
 }
 // ---------- магазин: вкладка «Герои и умения» ----------
@@ -426,10 +437,10 @@ Object.assign(EN_DICT, {
   'РЕКОРДЫ': 'RECORDS', 'Рекорды:': 'Records:', 'Рыцарь-герой': 'Hero Knight', 'Сжигает бойцов у дороги': 'Burns soldiers by the road', 'Скорость': 'Speed', 'Спецназовец «Гром»': 'Commando «Thunder»',
   'Стирает до трети врагов на поле (кроме боссов).': 'Erases up to a third of the enemies on the field (not bosses).', 'Стреляет по бойцам и оглушает': 'Shoots soldiers and stuns them', 'Сундук! Медалей: +': 'Chest! Medals: +', 'Тапни по дороге — поставить кляксу': 'Tap the road to drop a blot',
   'Техника': 'Vehicle', 'Только 3 бойца': 'Only 3 soldiers', 'Только 3 бойца!': 'Only 3 soldiers!', 'Улучшения': 'Upgrades', 'Ускоряет и лечит своих': 'Speeds up and heals allies', 'Эпоха': 'Era', 'Этот боец не идёт в бой': 'This soldier stays home',
-  'бесплатно 1 раз за уровень': 'free once per level', 'готово': 'ready', 'и его рисунок появится в альбоме': 'and its drawing will appear in the album', 'лечит базу': 'heals base', 'мины ': 'mines ', 'пока нет — будь первым!': 'none yet — be the first!',
+  'бесплатно 1 раз за уровень': 'free once per level', 'готово': 'ready', 'и его рисунок появится в тетради врагов': 'and its drawing will appear in the Enemy Notebook', 'лечит базу': 'heals base', 'мины ': 'mines ', 'пока нет — будь первым!': 'none yet — be the first!',
   'с 3-го уровня': 'from level 3', 'тапни карту': 'tap the map', 'уровень ': 'level ', 'урон/с ': 'DPS ', 'эпоха закрыта': 'era locked', '← Главы': '← Chapters', '∞ Бесконечный': '∞ Endless', '♪ вкл': '♪ on', '♪ выкл': '♪ off',
   '📅 Задание дня': '📅 Daily', '📖 Альбом': '📖 Album', '🔈 выкл': '🔈 off', '🔊 вкл': '🔊 on', ' чернил': ' ink', ' · уровень ': ' · level ', 'Пройди 10 уровней: ': 'Beat 10 levels: ', 'Уровень ': 'Level ', ' медалей': ' medals',
-  'Перезарядка: ': 'Cooldown: ', 'Клякса и Ластик есть у всех с 3-го уровня каждой эпохи': 'Blot and Eraser are free from level 3 of every era', 'Задание': 'Daily', 'Альбом': 'Album', 'Бесконечный': 'Endless',
+  'Перезарядка: ': 'Cooldown: ', 'Клякса и Ластик есть у всех с 3-го уровня каждой эпохи': 'Blot and Eraser are free from level 3 of every era', 'Задание': 'Daily', 'Альбом': 'Album', 'Тетрадь\nврагов': 'Enemy\nNotebook', 'Задание\nдня': 'Daily\nMission', 'Бесконечная\nвойна': 'Endless\nWar', 'Тетрадь врагов': 'Enemy Notebook', 'Новый рисунок в тетради врагов!': 'New drawing in the Enemy Notebook!', 'Бесконечный': 'Endless',
   'Попробуй других бойцов или улучшения в магазине (главное меню)': 'Try other soldiers or upgrades in the shop (main menu)', 'Шли века… но война не утихала.': 'Centuries passed… but the war never stopped.',
   'И длится она… по сей день.': 'And it goes on… to this very day.', 'А когда она закончится — решать вам.': 'And when it will end is up to you.', 'Средние века': 'Middle Ages', 'Наши дни': 'Our Days',
   'XI – XV век': '11th – 15th century', 'XXI век': '21st century', 'Четыре эпохи. Одна тетрадь. Твоя война.': 'Four eras. One notebook. Your war.', 'Битва в Клетку!': 'Checkered Battle!', 'МАКС': 'MAX',

@@ -170,12 +170,12 @@ function kill(e) {
 // ---------- выстрел бойца ----------
 function towerFire(t, e, st) {
   const u = UNITS[t.k], m = u.muz, mx = t.x + (t.flip ? -m[0] : m[0]) * TS, my = t.y + m[1] * TS, p = enemyPos(e), ex = p[0] + rr(-4, 4), ey = p[1] + rr(-5, 5);
-  sfx(u.snd);
+  sfx(u.snd); t.shotAt = G.time;
   if (u.lob) { const dur = u.r > 1000 ? 1.3 : u.r > 300 ? .95 : .55; G.fx.push({ k: 'lob', x0: mx, y0: my, x1: e.air ? e.x : e.x, y1: e.air ? e.y : e.y - 6, t: 0, dur, st, u, tw: t, big: u.aoe > 80 }); G.fx.push({ k: 'fl', x: mx, y: my, a: Math.random() * P, r: 10, life: .06, max: .06 }); return }
   if (u.flame) { for (let i = 0; i < 6; i++) part({ t: 'fire', x: mx, y: my, vx: (ex - mx) * rr(1.6, 2.4), vy: (ey - my) * rr(1.6, 2.4) - 10, g: -30, r: rr(4, 8), life: rr(.3, .5) });
     for (const o of G.enemies) { if (o.dead || o.air) continue; const q = enemyPos(o); if (Math.hypot(q[0] - p[0], q[1] - p[1]) < st.aoe + 10) { hurt(o, st.d, u, t); o.burn = Math.max(o.burn, st.burn * (t.dmgMul || 1)); o.burnT = 2 } } return }
   if (u.proj === 'laser' || u.proj === 'rail' || u.proj === 'ion') { const w = u.proj === 'ion' ? 5 : u.proj === 'rail' ? 3 : 1.8, l = u.proj === 'ion' ? .22 : u.proj === 'rail' ? .16 : .08; G.fx.push({ k: 'beam', x0: mx, y0: my, x1: ex, y1: ey, w, life: l, max: l, col: u.proj === 'ion' ? '#7c3aed' : RED }) }
-  else if (u.proj) { const dist = Math.hypot(ex - mx, ey - my); G.fx.push({ k: 'arw', kind: u.proj, x0: mx, y0: my, x1: ex, y1: ey, t: 0, dur: clamp(dist / 1300, .05, .3) }); if (u.proj === 'ball') { G.fx.push({ k: 'fl', x: mx, y: my, a: Math.random() * P, r: 16, life: .06, max: .06 }); smokeBurst(mx, my, 2, 5) } }
+  else if (u.proj) { const dist = Math.hypot(ex - mx, ey - my); const thr = u.proj === 'knife' || u.proj === 'stone' || u.proj === 'spear'; G.fx.push({ k: 'arw', kind: u.proj, x0: mx, y0: my, x1: ex, y1: ey, t: 0, dur: thr ? clamp(dist / 700, .16, .42) : clamp(dist / 1300, .05, .3) }); if (u.proj === 'ball') { G.fx.push({ k: 'fl', x: mx, y: my, a: Math.random() * P, r: 16, life: .06, max: .06 }); smokeBurst(mx, my, 2, 5) } }
   else { G.fx.push({ k: 'tr', x0: mx, y0: my, x1: ex, y1: ey, w: u.snd === 'sniper' || u.snd === 'cannon' ? 2.6 : u.snd === 'mg' || u.snd === 'smg' ? 1.5 : 2, life: .09, max: .09, col: u.snd === 'rocket' ? GREY : K });
   G.fx.push({ k: 'fl', x: mx, y: my, a: Math.random() * P, r: u.snd === 'cannon' ? 18 : u.snd === 'sniper' ? 14 : 9, life: .06, max: .06 }) }
   if (!u.proj && u.snd !== 'mg' && u.snd !== 'smg' && u.snd !== 'hmg' && u.snd !== 'aa') part({ t: 'shell', x: mx - (t.flip ? -12 : 12), y: my, vx: (t.flip ? 1 : -1) * rr(20, 60), vy: rr(-120, -60), g: 500, r: 2, life: .5, floor: t.y });
@@ -262,7 +262,7 @@ function battleUpdate(rdt) {
   // ---- бойцы ----
   const rngM = weatherMod('rng'), rateM = weatherMod('rate');
   for (const t of g.towers) {
-    if (t.building || t.stun > 0) continue; const u = UNITS[t.k], st = unitStats(t.k, t.lv); t.cool -= dt * rateM * t.rateMul; if (t.cool > 0) continue;
+    if (t.building || t.stun > 0) continue; const u = UNITS[t.k], st = unitStats(t.k, t.lv); if (!g.waveRun && (u.support === 'medic' || u.support === 'supply' || u.support === 'miner')) continue; t.cool -= dt * rateM * t.rateMul; if (t.cool > 0) continue;
     if (u.support === 'medic') { t.cool = st.rt; if (g.hp < g.maxHp) { g.hp++; txt(g.baseC[0], g.baseC[1] - 60, '+1 HP', GREEN, 28); sfx('heal') } for (const o of g.towers) if (Math.hypot(o.x - t.x, o.y - t.y) < st.r && o.stun > 0) { o.stun = 0; part({ t: 'heal', x: o.x, y: o.y - 50, vx: 0, vy: -40, g: 0, r: 6, life: .7 }) } continue }
     if (u.support === 'supply') { t.cool = st.rt; const a = 4 + 2 * t.lv, side = Math.random() < .5 ? -1 : 1, tx = clamp(t.x + side * rr(34, 58), 40, 690), ty = clamp(t.y + rr(-14, 22), 130, VH - 180);
       G.fx.push({ k: 'gdrop', x0: t.x + side * 14, y0: t.y - 30, x: tx, y: ty, t: 0, fall: .45, life: 12 + 1.2 * shopLv('hands'), amt: a, landed: false }); sfx('drop'); continue }
