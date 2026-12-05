@@ -123,8 +123,8 @@ const FUT_ENEMIES = {
   elite: { name: 'Андроид-элита', desc: 'Быстрый и бронированный.' },
 };
 Object.assign(BOSSES, {
-  f_mech: { name: 'Боевой мех', desc: 'Стреляет по бойцам и оглушает их.', hp: 1800, sp: 19, arm: 4, ink: 100, sc: 1.1, hy: 50, veh: 1, gunner: 1 },
-  f_carrier: { name: 'Носитель дронов', desc: 'Если его сбить, из него вылетают дроиды.', hp: 1500, sp: 24, arm: 3, ink: 100, sc: 1.05, hy: 30, veh: 1, spawnDeath: 6 },
+  f_mech: { name: 'Боевой мех', desc: 'Стреляет по бойцам и оглушает их.', hp: 1800, sp: 19, arm: 2, ink: 100, sc: 1.1, hy: 50, veh: 1, gunner: 1 },
+  f_carrier: { name: 'Носитель дронов', desc: 'Если его сбить, из него вылетают дроиды.', hp: 1500, sp: 24, arm: 2, ink: 100, sc: 1.05, hy: 30, veh: 1, spawnDeath: 6 },
   f_core: { name: 'ИИ-командир', desc: 'Ускоряет и чинит своих, зовёт охрану.', hp: 1400, sp: 22, arm: 2, ink: 110, sc: 1.3, hy: 50, aura: 1 },
   f_plasart: { name: 'Плазменная артиллерия', desc: 'Обстреливает бойцов издалека.', hp: 2600, sp: 17, arm: 5, ink: 120, sc: 1.1, hy: 30, veh: 1, artillery: 1 },
   f_gunship: { name: 'Боевой корабль', desc: 'Летит прямо на базу и жжёт бойцов. Сбить могут только бойцы со значком ✈.', hp: 1700, sp: 24, arm: 2, ink: 130, sc: 1.1, hy: 26, veh: 1, air: 1, bomber: 1 },

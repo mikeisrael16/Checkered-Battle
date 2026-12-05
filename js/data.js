@@ -49,8 +49,8 @@ const ENEMIES = {
   elite: { name: 'Элитный штурмовик', desc: 'Быстрый и в бронежилете.', hp: 150, sp: 64, arm: 3, ink: 16, dmg: 2, sc: 1.05, hy: 26, cost: 3 },
 };
 const BOSSES = {
-  tank: { name: 'Танк', desc: 'Стреляет по бойцам и оглушает их.', hp: 1800, sp: 19, arm: 4, ink: 100, sc: 1.25, hy: 24, veh: 1, gunner: 1 },
-  truck: { name: 'Бронегрузовик', desc: 'При уничтожении из кузова выпрыгивает пехота.', hp: 1500, sp: 24, arm: 3, ink: 100, sc: 1.1, hy: 28, veh: 1, spawnDeath: 6 },
+  tank: { name: 'Танк', desc: 'Стреляет по бойцам и оглушает их.', hp: 1800, sp: 19, arm: 2, ink: 100, sc: 1.25, hy: 24, veh: 1, gunner: 1 },
+  truck: { name: 'Бронегрузовик', desc: 'При уничтожении из кузова выпрыгивает пехота.', hp: 1500, sp: 24, arm: 2, ink: 100, sc: 1.1, hy: 28, veh: 1, spawnDeath: 6 },
   general: { name: 'Генерал', desc: 'Ускоряет и лечит своих, зовёт охрану.', hp: 1400, sp: 22, arm: 2, ink: 110, sc: 1.5, hy: 30, aura: 1 },
   spg: { name: 'Самоходка', desc: 'Обстреливает бойцов издалека.', hp: 2600, sp: 17, arm: 5, ink: 120, sc: 1.15, hy: 26, veh: 1, artillery: 1 },
   bomber: { name: 'Бомбардировщик', desc: 'Летит прямо на базу и бомбит бойцов. Сбить могут только бойцы со значком ✈.', hp: 1700, sp: 24, arm: 2, ink: 130, sc: 1.1, hy: 22, veh: 1, air: 1, bomber: 1 },
